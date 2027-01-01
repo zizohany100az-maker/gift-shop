@@ -989,6 +989,14 @@
         <input id="set-insta" type="text" placeholder="giftshop@instapay" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
       </div>
       <div class="border-t border-gray-100 pt-2 space-y-2">
+        <div class="text-xs font-extrabold text-gray-800">إدارة التصنيفات (تظهر في المتجر والجرد)</div>
+        <div id="set-cats-list" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex gap-1.5 pt-0.5">
+          <input id="set-new-cat-name" type="text" placeholder="اسم تصنيف جديد (مثال: تيشرتات)..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
+          <button id="btn-add-cat" type="button" class="px-3 py-1.5 rounded-lg bg-[#E90A75] text-white text-xs font-bold">+ أضف</button>
+        </div>
+      </div>
+      <div class="border-t border-gray-100 pt-2 space-y-2">
         <div class="text-xs font-extrabold text-gray-800">إدارة المحافظات وأسعار الشحن (ج.م)</div>
         <div id="set-shipping-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
         <div class="flex gap-1.5 pt-1">
@@ -1073,6 +1081,7 @@
           'الدلتا والقناة': 75,
           'الصعيد والبحر الأحمر': 95
         },
+        categories: ['مجّات', 'هدايا', 'إكسسوارات'],
         loyaltyEnabled: true,
         loyaltyMinOrder: 200,
         globalDiscountEnabled: false,
@@ -1276,6 +1285,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.products)) {
             if (!parsed.settings.shippingRates) parsed.settings.shippingRates = { ...defaultState.settings.shippingRates };
+            if (!Array.isArray(parsed.settings.categories) || parsed.settings.categories.length === 0) parsed.settings.categories = ['مجّات', 'هدايا', 'إكسسوارات'];
             if (parsed.settings.loyaltyEnabled === undefined) parsed.settings.loyaltyEnabled = true;
             if (parsed.settings.loyaltyMinOrder === undefined) parsed.settings.loyaltyMinOrder = 200;
             if (parsed.settings.globalDiscountEnabled === undefined) parsed.settings.globalDiscountEnabled = false;
@@ -1442,8 +1452,48 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function getCategories() {
+      const arr = state.settings && Array.isArray(state.settings.categories) && state.settings.categories.length > 0
+        ? state.settings.categories
+        : ['مجّات', 'هدايا', 'إكسسوارات'];
+      return arr;
+    }
+
+    function renderCategoryControls() {
+      const cats = getCategories();
+      // Storefront pills
+      const stBox = document.getElementById('store-categories');
+      if (stBox) {
+        if (storeCategory !== 'الكل' && !cats.includes(storeCategory)) storeCategory = 'الكل';
+        stBox.innerHTML = ['الكل', ...cats].map(c =>
+          `<button data-cat="${c}" class="store-cat-btn px-3.5 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${c === storeCategory ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-700'}">${c}</button>`
+        ).join('');
+        stBox.querySelectorAll('.store-cat-btn').forEach(btn => btn.addEventListener('click', () => {
+          storeCategory = btn.dataset.cat;
+          renderCategoryControls();
+          renderStore();
+          if (window.lucide) lucide.createIcons();
+        }));
+      }
+      // Inventory filter dropdown
+      const invSel = document.getElementById('inv-cat-filter');
+      if (invSel) {
+        const cur = invSel.value || 'الكل';
+        invSel.innerHTML = ['الكل', ...cats].map(c => `<option value="${c}">${c === 'الكل' ? 'كل التصنيفات' : c}</option>`).join('');
+        invSel.value = (cur === 'الكل' || cats.includes(cur)) ? cur : 'الكل';
+      }
+      // Add/Edit Product modal dropdown
+      const prodSel = document.getElementById('prod-cat');
+      if (prodSel) {
+        const cur = prodSel.value;
+        prodSel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (cur && cats.includes(cur)) prodSel.value = cur;
+      }
+    }
+
     // 1. STOREFRONT
     function renderStore() {
+      renderCategoryControls();
       const banner = document.getElementById('store-promo-banner');
       if (state.settings.globalDiscountEnabled && Number(state.settings.globalDiscountPercent) > 0) {
         banner.classList.remove('hidden');
@@ -2125,7 +2175,7 @@
         document.getElementById('prod-id').value = p.id;
         document.getElementById('prod-name').value = p.name;
         document.getElementById('prod-desc').value = p.desc || '';
-        document.getElementById('prod-cat').value = p.category;
+        renderCategoryControls(); document.getElementById('prod-cat').value = p.category;
         document.getElementById('prod-qty').value = p.qty;
         document.getElementById('prod-cost').value = p.cost;
         document.getElementById('prod-retail').value = p.retail;
@@ -2659,6 +2709,28 @@
       }
     }
 
+    function renderCategoriesEditor() {
+      const box = document.getElementById('set-cats-list');
+      if (!box) return;
+      const cats = getCategories();
+      box.innerHTML = cats.map((c, idx) => `
+        <span class="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-800 text-xs font-bold px-2.5 py-1 rounded-lg">
+          <span>${c}</span>
+          <button type="button" data-cat-del="${idx}" class="text-red-500 hover:text-red-700 font-extrabold leading-none" title="حذف التصنيف">×</button>
+        </span>
+      `).join('');
+      box.querySelectorAll('[data-cat-del]').forEach(btn => btn.addEventListener('click', () => {
+        const list = [...getCategories()];
+        if (list.length <= 1) { showToast('لازم يبقى تصنيف واحد على الأقل', 'warn'); return; }
+        list.splice(Number(btn.dataset.catDel), 1);
+        state.settings.categories = list;
+        saveState();
+        renderCategoriesEditor();
+        renderCategoryControls();
+        showToast('تم حذف التصنيف ✓', 'info');
+      }));
+    }
+
     function renderShippingEditor() {
       const box = document.getElementById('set-shipping-list');
       if (!box) return;
@@ -2684,6 +2756,7 @@
 
     function renderAll() {
       updateOrderBadges();
+      renderCategoryControls();
       renderFooter();
       if (currentTab === 'store') renderStore();
       if (currentTab === 'track') renderTrackPage();
@@ -2998,7 +3071,7 @@
     document.getElementById('btn-add-product').addEventListener('click', () => {
       document.getElementById('product-modal-title').textContent = 'إضافة منتج جديد';
       ['prod-id','prod-name','prod-desc'].forEach(k => document.getElementById(k).value = '');
-      document.getElementById('prod-qty').value = 10; document.getElementById('prod-cost').value = 0;
+      renderCategoryControls(); document.getElementById('prod-qty').value = 10; document.getElementById('prod-cost').value = 0;
       document.getElementById('prod-retail').value = 0; document.getElementById('prod-wholesale').value = 0;
       document.getElementById('prod-sale-retail').value = 0;
       document.getElementById('prod-min').value = 5; document.getElementById('prod-min-wholesale').value = 10;
@@ -3308,6 +3381,20 @@
     document.getElementById('archive-search').addEventListener('input', renderArchive);
 
     // Settings
+    document.getElementById('btn-add-cat')?.addEventListener('click', () => {
+      const inp = document.getElementById('set-new-cat-name');
+      const name = inp.value.trim();
+      if (!name) { showToast('اكتب اسم التصنيف الأول', 'warn'); return; }
+      const list = [...getCategories()];
+      if (list.includes(name)) { showToast('التصنيف ده موجود بالفعل', 'warn'); return; }
+      list.push(name);
+      state.settings.categories = list;
+      inp.value = '';
+      saveState();
+      renderCategoriesEditor();
+      renderCategoryControls();
+      showToast(`تمت إضافة تصنيف "${name}" ✓`, 'success');
+    });
     document.getElementById('btn-add-gov').addEventListener('click', () => {
       const name = document.getElementById('set-new-gov-name').value.trim();
       const rate = Math.max(0, Number(document.getElementById('set-new-gov-rate').value) || 0);
@@ -3331,6 +3418,7 @@
       document.getElementById('set-tiktok').value = state.settings.tiktokUrl || '';
       document.getElementById('set-wa-channel').value = state.settings.waChannelUrl || '';
       document.getElementById('set-x').value = state.settings.xUrl || '';
+      renderCategoriesEditor();
       renderShippingEditor();
       openModal('modal-settings');
       if (window.lucide) lucide.createIcons();
