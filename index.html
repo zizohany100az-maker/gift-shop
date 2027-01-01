@@ -2729,7 +2729,7 @@
       const autoTier = items.every(i => i.isWholesale) ? 'wholesale' : 'retail';
       const subtotal = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
       const total = subtotal + shippingFee;
-      const id = 'GS-' + state.nextOrderNum++;
+      const id = 'GS-' + Date.now().toString().slice(-5) + Math.floor(10 + Math.random() * 89);
       const now = new Date();
       const createdAt = `${todayStr()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
@@ -3230,7 +3230,7 @@
       });
       if (orderItems.length === 0) { showToast('اختار قطعة واحدة على الأقل', 'warn'); return; }
 
-      const id = 'GS-' + state.nextOrderNum++;
+      const id = 'GS-' + Date.now().toString().slice(-5) + Math.floor(10 + Math.random() * 89);
       const now = new Date();
       state.orders.unshift({
         id, createdAt: `${todayStr()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
