@@ -82,6 +82,10 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btn-customer-auth" class="px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span id="customer-auth-label" class="hidden sm:inline">دخول</span>
+        </button>
         <button id="btn-open-cart" class="relative px-2.5 sm:px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition">
           <i data-lucide="shopping-bag" class="w-4 h-4"></i>
           <span class="hidden sm:inline">السلة</span>
@@ -3326,70 +3330,113 @@
     });
 
 
-    // Supabase Live Sync (Customer Storefront)
+    // Supabase Secure Per-User Sync (Google Sign-In + Email/Password)
     const _cfg = window.GIFT_SHOP_CONFIG || {};
     const _sb = (window.supabase && _cfg.SUPABASE_URL && _cfg.SUPABASE_KEY)
       ? window.supabase.createClient(_cfg.SUPABASE_URL, _cfg.SUPABASE_KEY)
       : null;
 
+    let _currentUser = null;
+    let _pendingAfterAuth = null; // 'checkout' | 'track'
+
+    function updateAuthUI() {
+      const lbl = document.getElementById('customer-auth-label');
+      if (!lbl) return;
+      if (_currentUser) {
+        const name = (_currentUser.user_metadata && (_currentUser.user_metadata.full_name || _currentUser.user_metadata.name)) || _currentUser.email || 'حسابي';
+        lbl.textContent = name.split(' ')[0];
+      } else {
+        lbl.textContent = 'دخول';
+      }
+    }
+
     async function loadStoreFromCloud() {
       if (!_sb) return;
       try {
+        // 1. Public products & settings
         const { data: stRow } = await _sb.from('store_state').select('data').eq('id', 'main').maybeSingle();
         if (stRow && stRow.data) {
-          if (Array.isArray(stRow.data.products) && stRow.data.products.length > 0) {
-            state.products = stRow.data.products;
-          }
-          if (stRow.data.settings) {
-            state.settings = { ...state.settings, ...stRow.data.settings };
-          }
+          if (Array.isArray(stRow.data.products) && stRow.data.products.length > 0) state.products = stRow.data.products;
+          if (stRow.data.settings) state.settings = { ...state.settings, ...stRow.data.settings };
         }
-        const { data: ordRows } = await _sb.from('public_orders').select('*').order('created_at', { ascending: false }).limit(500);
-        if (Array.isArray(ordRows)) {
-          state.orders = ordRows.map(r => ({
+        // 2. If logged in, load ONLY THIS USER's orders & loyalty rewards (enforced by Supabase RLS!)
+        if (_currentUser) {
+          const { data: ordRows } = await _sb.from('public_orders').select('*').eq('user_id', _currentUser.id).order('created_at', { ascending: false });
+          state.orders = (ordRows || []).map(r => ({
             id: r.id,
             createdAt: (r.created_at || '').slice(0, 16).replace('T', ' '),
-            customerName: r.customer_name,
-            phone: r.phone,
-            gov: r.gov || '',
-            address: r.address || '',
-            shippingFee: Number(r.shipping_fee) || 0,
-            tier: r.tier || 'retail',
-            payment: r.payment || 'فودافون كاش',
-            transferConfirmed: Boolean(r.transfer_confirmed),
-            status: r.status || 'مراجعة الفاتورة',
-            invoiceIssued: Boolean(r.invoice_issued),
-            invoiceId: r.invoice_id || null,
-            notes: r.notes || '',
-            items: Array.isArray(r.items) ? r.items : [],
-            total: Number(r.total) || 0,
-            eventWheelSpun: Boolean(r.event_wheel_spun)
+            customerName: r.customer_name, phone: r.phone, gov: r.gov || '', address: r.address || '',
+            shippingFee: Number(r.shipping_fee) || 0, tier: r.tier || 'retail', payment: r.payment || 'فودافون كاش',
+            transferConfirmed: Boolean(r.transfer_confirmed), status: r.status || 'مراجعة الفاتورة',
+            invoiceIssued: Boolean(r.invoice_issued), invoiceId: r.invoice_id || null,
+            notes: r.notes || '', items: Array.isArray(r.items) ? r.items : [],
+            total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun)
           }));
-        }
-        const { data: rwRows } = await _sb.from('admin_records').select('*').eq('kind', 'loyalty_reward');
-        if (Array.isArray(rwRows)) {
+          const { data: rwRows } = await _sb.from('admin_records').select('*').eq('kind', 'loyalty_reward').eq('user_id', _currentUser.id);
           const map = {};
-          rwRows.forEach(r => {
-            const ph = normPhone(r.phone || '');
-            if (!ph) return;
+          (rwRows || []).forEach(r => {
+            const ph = normPhone(r.phone || _currentUser.id);
             if (!map[ph]) map[ph] = [];
-            map[ph].push({ ...r.payload, _recId: r.id });
+            map[ph].push(r.payload);
           });
           state.loyaltyRewards = map;
+        } else {
+          state.orders = [];
+          state.loyaltyRewards = {};
         }
         renderAll();
       } catch (e) {}
     }
 
+    function requireAuth(actionName) {
+      if (_currentUser) return true;
+      _pendingAfterAuth = actionName;
+      document.getElementById('cust-auth-error').classList.add('hidden');
+      openModal('modal-customer-auth');
+      if (window.lucide) lucide.createIcons();
+      return false;
+    }
+
+    // Override renderTrackPage so logged-in user sees ONLY THEIR OWN orders & loyalty card automatically
+    const _origRenderTrack = renderTrackPage;
+    renderTrackPage = function() {
+      if (!_currentUser) {
+        document.getElementById('track-loyalty-container').innerHTML = '';
+        document.getElementById('track-orders-container').innerHTML = `
+          <div class="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3">
+            <div class="font-extrabold text-gray-900">سجّل دخول عشان تشوف طلباتك وكارت الولاء بتاعك</div>
+            <p class="text-xs text-gray-500">حفاظاً على خصوصيتك، محدش يقدر يشوف طلباتك غيرك بعد ما تسجل دخول بحسابك.</p>
+            <button type="button" id="btn-track-login-cta" class="px-5 py-2.5 rounded-xl btn-cyan text-sm font-extrabold">تسجيل الدخول الآن</button>
+          </div>`;
+        const cta = document.getElementById('btn-track-login-cta');
+        if (cta) cta.addEventListener('click', () => requireAuth('track'));
+        return;
+      }
+      if (state.orders.length > 0 && !document.getElementById('track-input').value.trim()) {
+        document.getElementById('track-input').value = state.orders[0].phone || state.orders[0].id;
+      }
+      _origRenderTrack();
+    };
+
+    // Gate Checkout submit behind Login
+    const _origSubmitBtn = document.getElementById('btn-submit-order');
+    _origSubmitBtn.addEventListener('click', (e) => {
+      if (!_currentUser) {
+        e.stopImmediatePropagation();
+        closeModal('modal-cart');
+        requireAuth('checkout');
+      }
+    }, true);
+
     const _origSaveState = saveState;
     saveState = function() {
       _origSaveState();
-      if (!_sb) return;
-      // Push any newly created orders from customer to Supabase
+      if (!_sb || !_currentUser) return;
       const latest = state.orders[0];
-      if (latest && latest.id && !String(latest.id).startsWith('GS-099')) {
+      if (latest && latest.id) {
         _sb.from('public_orders').upsert({
           id: latest.id,
+          user_id: _currentUser.id,
           phone: latest.phone || '',
           customer_name: latest.customerName || '',
           gov: latest.gov || '',
@@ -3407,12 +3454,12 @@
           event_wheel_spun: Boolean(latest.eventWheelSpun)
         }).then(() => {});
       }
-      // Push loyalty reward spins if any
       Object.keys(state.loyaltyRewards || {}).forEach(ph => {
         (state.loyaltyRewards[ph] || []).forEach(rw => {
           if (rw && rw.code) {
             _sb.from('admin_records').upsert({
               id: 'RW-' + rw.code,
+              user_id: _currentUser.id,
               kind: 'loyalty_reward',
               phone: ph,
               payload: rw
@@ -3422,16 +3469,125 @@
       });
     };
 
-    // Guard switchTab so customers can only open 'store' or 'track'
+    // Auth button click (open modal or confirm sign out via toast/second click)
+    document.getElementById('btn-customer-auth').addEventListener('click', async () => {
+      if (!_currentUser) { requireAuth(null); return; }
+      await _sb.auth.signOut();
+      _currentUser = null;
+      state.orders = [];
+      state.loyaltyRewards = {};
+      updateAuthUI();
+      renderAll();
+      showToast('تم تسجيل الخروج بنجاح', 'info');
+    });
+
+    // Google Sign-In
+    document.getElementById('btn-google-signin').addEventListener('click', async () => {
+      if (!_sb) return;
+      const { error } = await _sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + '/' }
+      });
+      if (error) {
+        const eb = document.getElementById('cust-auth-error');
+        eb.textContent = 'حصل خطأ في تسجيل الدخول بجوجل — جرب الإيميل والباسورد';
+        eb.classList.remove('hidden');
+      }
+    });
+
+    // Email Sign-In
+    document.getElementById('btn-cust-signin').addEventListener('click', async () => {
+      const email = document.getElementById('cust-auth-email').value.trim();
+      const password = document.getElementById('cust-auth-pass').value;
+      const eb = document.getElementById('cust-auth-error');
+      eb.classList.add('hidden');
+      if (!email || !password) { eb.textContent = 'اكتب الإيميل والباسورد'; eb.classList.remove('hidden'); return; }
+      const { data, error } = await _sb.auth.signInWithPassword({ email, password });
+      if (error) { eb.textContent = 'الإيميل أو الباسورد غلط'; eb.classList.remove('hidden'); return; }
+      _currentUser = data.user;
+      updateAuthUI();
+      closeModal('modal-customer-auth');
+      await loadStoreFromCloud();
+      showToast('أهلاً بيك في Gift Shop ✓', 'success');
+      if (_pendingAfterAuth === 'checkout') { _pendingAfterAuth = null; renderCartModal(); openModal('modal-cart'); }
+      else if (_pendingAfterAuth === 'track') { _pendingAfterAuth = null; switchTab('track'); }
+    });
+
+    // Email Sign-Up
+    document.getElementById('btn-cust-signup').addEventListener('click', async () => {
+      const email = document.getElementById('cust-auth-email').value.trim();
+      const password = document.getElementById('cust-auth-pass').value;
+      const eb = document.getElementById('cust-auth-error');
+      eb.classList.add('hidden');
+      if (!email || password.length < 6) { eb.textContent = 'اكتب إيميل صحيح وباسورد 6 حروف على الأقل'; eb.classList.remove('hidden'); return; }
+      const { data, error } = await _sb.auth.signUp({ email, password });
+      if (error) { eb.textContent = error.message || 'مش قادر يعمل الحساب — جرب إيميل تاني'; eb.classList.remove('hidden'); return; }
+      if (data.session) {
+        _currentUser = data.user;
+        updateAuthUI();
+        closeModal('modal-customer-auth');
+        await loadStoreFromCloud();
+        showToast('تم إنشاء حسابك وتسجيل الدخول ✓', 'success');
+        if (_pendingAfterAuth === 'checkout') { _pendingAfterAuth = null; renderCartModal(); openModal('modal-cart'); }
+        else if (_pendingAfterAuth === 'track') { _pendingAfterAuth = null; switchTab('track'); }
+      } else {
+        showToast('تم إنشاء الحساب! افحص إيميلك لتأكيده وبعدها سجل دخول ✓', 'success');
+        closeModal('modal-customer-auth');
+      }
+    });
+
+    // Guard switchTab so customers only open 'store' or 'track'
     const _origSwitchTab = switchTab;
     switchTab = function(tab) {
       if (tab !== 'store' && tab !== 'track') tab = 'store';
       _origSwitchTab(tab);
     };
 
-    switchTab('store');
-    loadStoreFromCloud();
+    (async () => {
+      if (_sb) {
+        const { data: { session } } = await _sb.auth.getSession();
+        _currentUser = session ? session.user : null;
+        _sb.auth.onAuthStateChange((_evt, sess) => {
+          _currentUser = sess ? sess.user : null;
+          updateAuthUI();
+        });
+      }
+      updateAuthUI();
+      switchTab('store');
+      await loadStoreFromCloud();
+    })();
 
   </script>
+
+  <!-- MODAL: Customer Auth (Google Sign-In + Email/Password) -->
+  <div id="modal-customer-auth" class="fixed inset-0 bg-black/60 z-[90] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-gray-900">تسجيل الدخول — Gift Shop</h3>
+        <button data-close="modal-customer-auth" class="p-1.5 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-gray-500">سجّل دخول عشان تحفظ طلباتك وكارت الولاء بتاعك باسمك — محدش غيرك هيقدر يشوفهم!</p>
+
+      <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl border-2 border-gray-200 bg-white hover:bg-gray-50 text-sm font-extrabold text-gray-800 flex items-center justify-center gap-2 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
+        المتابعة بحساب Google
+      </button>
+
+      <div class="flex items-center gap-2 text-[11px] text-gray-400 font-bold">
+        <div class="flex-1 h-px bg-gray-200"></div>أو بإيميل وباسورد<div class="flex-1 h-px bg-gray-200"></div>
+      </div>
+
+      <div class="space-y-2 text-right">
+        <input id="cust-auth-email" type="email" placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+        <input id="cust-auth-pass" type="password" placeholder="كلمة المرور (6 أحرف أو أكتر)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+      </div>
+      <div id="cust-auth-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-2"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cust-signin" type="button" class="py-2.5 rounded-xl bg-gray-900 text-white text-xs font-extrabold hover:opacity-90">تسجيل دخول</button>
+        <button id="btn-cust-signup" type="button" class="py-2.5 rounded-xl btn-cyan text-xs font-extrabold hover:opacity-90">إنشاء حساب جديد</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
