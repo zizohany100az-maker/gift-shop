@@ -3395,7 +3395,7 @@
             transferConfirmed: Boolean(r.transfer_confirmed), status: r.status || 'مراجعة الفاتورة',
             invoiceIssued: Boolean(r.invoice_issued), invoiceId: r.invoice_id || null,
             notes: r.notes || '', items: Array.isArray(r.items) ? r.items : [],
-            total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun)
+            total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun), _savedToCloud: true
           }));
           const { data: rwRows } = await _sb.from('admin_records').select('*').eq('kind', 'loyalty_reward').eq('user_id', _currentUser.id);
           const map = {};
@@ -3460,8 +3460,9 @@
       _origSaveState();
       if (!_sb || !_currentUser) return;
       const latest = state.orders[0];
-      if (latest && latest.id) {
-        _sb.from('public_orders').upsert({
+      if (latest && latest.id && !latest._savedToCloud) {
+        latest._savedToCloud = true;
+        _sb.from('public_orders').insert({
           id: latest.id,
           user_id: _currentUser.id,
           phone: latest.phone || '',
@@ -3479,18 +3480,23 @@
           items: latest.items || [],
           total: Number(latest.total) || 0,
           event_wheel_spun: Boolean(latest.eventWheelSpun)
-        }).then(() => {});
+        }).then(({ error }) => {
+          if (error) {
+            latest._savedToCloud = false;
+            showToast('خطأ في حفظ الأوردر: ' + (error.message || ''), 'warn');
+          }
+        });
       }
       Object.keys(state.loyaltyRewards || {}).forEach(ph => {
         (state.loyaltyRewards[ph] || []).forEach(rw => {
           if (rw && rw.code) {
-            _sb.from('admin_records').upsert({
+            if (!rw._savedToCloud) { rw._savedToCloud = true; _sb.from('admin_records').insert({
               id: 'RW-' + rw.code,
               user_id: _currentUser.id,
               kind: 'loyalty_reward',
               phone: ph,
               payload: rw
-            }).then(() => {});
+            }).then(() => {}); }
           }
         });
       });
