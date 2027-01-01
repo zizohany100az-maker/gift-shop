@@ -3617,6 +3617,9 @@
     switchTab = function(tab) {
       if (tab !== 'store' && tab !== 'track') tab = 'store';
       _origSwitchTab(tab);
+      if (tab === 'track' && _sb && _currentUser) {
+        loadStoreFromCloud();
+      }
     };
 
     (async () => {

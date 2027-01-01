@@ -3480,6 +3480,7 @@
         if (Array.isArray(ordRows)) {
           state.orders = ordRows.map(r => ({
             id: r.id,
+            userId: r.user_id || null,
             createdAt: (r.created_at || '').slice(0, 16).replace('T', ' '),
             customerName: r.customer_name,
             phone: r.phone,
@@ -3533,15 +3534,27 @@
         updated_at: new Date().toISOString()
       }).then(() => {});
       state.orders.forEach(o => {
-        _sb.from('public_orders').upsert({
-          id: o.id, phone: o.phone || '', customer_name: o.customerName || '',
-          gov: o.gov || '', address: o.address || '', shipping_fee: Number(o.shippingFee) || 0,
-          tier: o.tier || 'retail', payment: o.payment || 'فودافون كاش',
-          transfer_confirmed: Boolean(o.transferConfirmed), status: o.status || 'مراجعة الفاتورة',
-          invoice_issued: Boolean(o.invoiceIssued), invoice_id: o.invoiceId || null,
-          notes: o.notes || '', items: o.items || [], total: Number(o.total) || 0,
+        const upd = {
+          transfer_confirmed: Boolean(o.transferConfirmed),
+          status: o.status || 'مراجعة الفاتورة',
+          invoice_issued: Boolean(o.invoiceIssued),
+          invoice_id: o.invoiceId || null,
           event_wheel_spun: Boolean(o.eventWheelSpun)
-        }).then(() => {});
+        };
+        if (o.userId) {
+          _sb.from('public_orders').update(upd).eq('id', o.id).then(({ error }) => {
+            if (error) showToast('خطأ تحديث الأوردر: ' + error.message, 'warn');
+          });
+        } else {
+          _sb.from('public_orders').upsert({
+            id: o.id, phone: o.phone || '', customer_name: o.customerName || '',
+            gov: o.gov || '', address: o.address || '', shipping_fee: Number(o.shippingFee) || 0,
+            tier: o.tier || 'retail', payment: o.payment || 'فودافون كاش',
+            ...upd, notes: o.notes || '', items: o.items || [], total: Number(o.total) || 0
+          }).then(({ error }) => {
+            if (error) showToast('خطأ حفظ الأوردر: ' + error.message, 'warn');
+          });
+        }
       });
       state.invoices.forEach(inv => {
         _sb.from('admin_records').upsert({ id: inv.id, kind: 'invoice', phone: normPhone(inv.customerPhone || ''), payload: inv }).then(() => {});
