@@ -537,9 +537,9 @@
         <img src="logo.png" alt="Gift Shop" class="h-10 w-auto object-contain" />
         <div>
           <div class="font-extrabold text-sm text-gray-900">Gift Shop — للطباعة والهدايا السبلميشن</div>
-          <a id="footer-phone-link" href="tel:01000000000" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#19A1DC] hover:underline mt-0.5">
+          <a id="footer-phone-link" href="tel:01098020049" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#19A1DC] hover:underline mt-0.5">
             <i data-lucide="phone" class="w-3.5 h-3.5"></i>
-            <span id="footer-phone-text">01000000000</span>
+            <span id="footer-phone-text">01098020049 - 01159437208</span>
           </a>
         </div>
       </div>
@@ -2669,23 +2669,23 @@
       renderStore(); if (window.lucide) lucide.createIcons();
     }));
 
-    document.getElementById('store-mode-retail').addEventListener('click', () => {
+    document.getElementById('store-mode-retail')?.addEventListener('click', () => {
       storeMode = 'retail'; state.products.forEach(p => { storeQty[p.id] = 1; });
       document.getElementById('store-mode-retail').className = 'px-3 py-1 rounded-lg text-xs font-bold bg-[#19A1DC] text-white';
       document.getElementById('store-mode-wholesale').className = 'px-3 py-1 rounded-lg text-xs font-bold text-gray-600';
       renderStore(); if (window.lucide) lucide.createIcons();
     });
-    document.getElementById('store-mode-wholesale').addEventListener('click', () => {
+    document.getElementById('store-mode-wholesale')?.addEventListener('click', () => {
       storeMode = 'wholesale'; state.products.forEach(p => { storeQty[p.id] = getMinWholesaleQty(p); });
       document.getElementById('store-mode-wholesale').className = 'px-3 py-1 rounded-lg text-xs font-bold bg-[#D4AF37] text-gray-900';
       document.getElementById('store-mode-retail').className = 'px-3 py-1 rounded-lg text-xs font-bold text-gray-600';
       renderStore(); if (window.lucide) lucide.createIcons();
     });
 
-    document.getElementById('btn-open-cart').addEventListener('click', () => { renderCartModal(); openModal('modal-cart'); });
-    document.getElementById('co-gov').addEventListener('change', renderCartModal);
+    document.getElementById('btn-open-cart')?.addEventListener('click', () => { renderCartModal(); openModal('modal-cart'); });
+    document.getElementById('co-gov')?.addEventListener('change', renderCartModal);
 
-    document.getElementById('btn-submit-order').addEventListener('click', () => {
+    document.getElementById('btn-submit-order')?.addEventListener('click', () => {
       if (cart.length === 0) { showToast('أضف منتجات للسلة الأول', 'warn'); return; }
       const name = document.getElementById('co-name').value.trim();
       const phone = document.getElementById('co-phone').value.trim();
@@ -2730,14 +2730,14 @@
       }
     });
 
-    document.getElementById('btn-success-goto-track').addEventListener('click', () => { closeModal('modal-order-success'); switchTab('track'); });
-    document.getElementById('btn-track-search').addEventListener('click', renderTrackPage);
-    document.getElementById('track-input').addEventListener('keypress', e => { if (e.key === 'Enter') renderTrackPage(); });
+    document.getElementById('btn-success-goto-track')?.addEventListener('click', () => { closeModal('modal-order-success'); switchTab('track'); });
+    document.getElementById('btn-track-search')?.addEventListener('click', renderTrackPage);
+    document.getElementById('track-input')?.addEventListener('keypress', e => { if (e.key === 'Enter') renderTrackPage(); });
     document.querySelectorAll('[data-quick-track]').forEach(b => b.addEventListener('click', () => {
       document.getElementById('track-input').value = b.dataset.quickTrack; renderTrackPage();
     }));
 
-    document.getElementById('btn-spin-wheel').addEventListener('click', spinWheel);
+    document.getElementById('btn-spin-wheel')?.addEventListener('click', spinWheel);
 
     // Return from Issued Invoice (Full or Partial Item/Qty)
     function getRetInvMode() {
@@ -2838,12 +2838,12 @@
       document.getElementById('ret-inv-refund-total').textContent = formatMoney(sum);
     }
 
-    document.getElementById('btn-open-inv-return-orders').addEventListener('click', () => openReturnInvoiceModal());
-    document.getElementById('btn-open-inv-return-archive').addEventListener('click', () => openReturnInvoiceModal());
-    document.getElementById('ret-inv-select').addEventListener('change', renderReturnInvoiceItems);
+    document.getElementById('btn-open-inv-return-orders')?.addEventListener('click', () => openReturnInvoiceModal());
+    document.getElementById('btn-open-inv-return-archive')?.addEventListener('click', () => openReturnInvoiceModal());
+    document.getElementById('ret-inv-select')?.addEventListener('change', renderReturnInvoiceItems);
     document.querySelectorAll('input[name="ret-inv-mode"]').forEach(r => r.addEventListener('change', renderReturnInvoiceItems));
 
-    document.getElementById('btn-confirm-inv-return').addEventListener('click', () => {
+    document.getElementById('btn-confirm-inv-return')?.addEventListener('click', () => {
       const inv = state.invoices.find(x => x.id === document.getElementById('ret-inv-select').value);
       if (!inv) return;
       const mode = getRetInvMode();
@@ -2916,7 +2916,7 @@
     });
 
     // Return Order confirm
-    document.getElementById('btn-confirm-return').addEventListener('click', () => {
+    document.getElementById('btn-confirm-return')?.addEventListener('click', () => {
       const ord = state.orders.find(x => x.id === pendingReturnOrderId);
       if (!ord) return;
       ord.status = 'مرتجع';
@@ -2942,20 +2942,20 @@
     });
 
     // Orders filters
-    document.getElementById('orders-search').addEventListener('input', renderOrders);
-    document.getElementById('orders-status-filter').addEventListener('change', renderOrders);
-    document.getElementById('btn-new-manual-order').addEventListener('click', () => {
+    document.getElementById('orders-search')?.addEventListener('input', renderOrders);
+    document.getElementById('orders-status-filter')?.addEventListener('change', renderOrders);
+    document.getElementById('btn-new-manual-order')?.addEventListener('click', () => {
       activePosOrderId = null; posItems = [];
       ['pos-customer-name','pos-customer-phone','pos-notes'].forEach(k => document.getElementById(k).value = '');
       document.getElementById('pos-shipping').value = 0; document.getElementById('pos-deposit').value = 0;
       switchTab('pos');
     });
-    document.getElementById('btn-unlink-order').addEventListener('click', () => { activePosOrderId = null; renderPOS(); });
+    document.getElementById('btn-unlink-order')?.addEventListener('click', () => { activePosOrderId = null; renderPOS(); });
 
     // Inventory events
-    document.getElementById('inv-search').addEventListener('input', renderInventory);
-    document.getElementById('inv-cat-filter').addEventListener('change', renderInventory);
-    document.getElementById('btn-add-product').addEventListener('click', () => {
+    document.getElementById('inv-search')?.addEventListener('input', renderInventory);
+    document.getElementById('inv-cat-filter')?.addEventListener('change', renderInventory);
+    document.getElementById('btn-add-product')?.addEventListener('click', () => {
       document.getElementById('product-modal-title').textContent = 'إضافة منتج جديد';
       ['prod-id','prod-name','prod-desc'].forEach(k => document.getElementById(k).value = '');
       document.getElementById('prod-qty').value = 10; document.getElementById('prod-cost').value = 0;
@@ -2967,13 +2967,13 @@
       renderTempProdImages(); renderTempVariants();
       openModal('modal-product');
     });
-    document.getElementById('prod-images-input').addEventListener('change', async (e) => {
+    document.getElementById('prod-images-input')?.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       for (const f of files) { try { tempProdImages.push(await compressImageFile(f)); } catch (err) {} }
       e.target.value = ''; renderTempProdImages();
       if (files.length) showToast(`تم تجهيز ${files.length} صورة بنجاح ✓`, 'success');
     });
-    document.getElementById('btn-add-variant').addEventListener('click', () => {
+    document.getElementById('btn-add-variant')?.addEventListener('click', () => {
       const name = document.getElementById('var-new-name').value.trim();
       const hex = document.getElementById('var-new-color').value || '#19A1DC';
       const qty = Math.max(0, Number(document.getElementById('var-new-qty').value) || 0);
@@ -2983,7 +2983,7 @@
       document.getElementById('var-new-qty').value = 1;
       renderTempVariants(); if (window.lucide) lucide.createIcons();
     });
-    document.getElementById('btn-save-product').addEventListener('click', () => {
+    document.getElementById('btn-save-product')?.addEventListener('click', () => {
       const id = document.getElementById('prod-id').value;
       const name = document.getElementById('prod-name').value.trim();
       if (!name) { showToast('اكتب اسم المنتج', 'warn'); return; }
@@ -3011,7 +3011,7 @@
     });
 
     // POS events
-    document.getElementById('btn-pos-add-item').addEventListener('click', () => {
+    document.getElementById('btn-pos-add-item')?.addEventListener('click', () => {
       const p = state.products.find(x => x.id === document.getElementById('pos-product-select').value);
       if (!p) return;
       const ex = posItems.find(x => x.productId === p.id);
@@ -3026,13 +3026,13 @@
       renderPOS(); if (window.lucide) lucide.createIcons();
     });
     ['pos-shipping','pos-discount','pos-deposit'].forEach(k => document.getElementById(k).addEventListener('input', renderPOS));
-    document.getElementById('btn-pos-clear').addEventListener('click', () => {
+    document.getElementById('btn-pos-clear')?.addEventListener('click', () => {
       posItems = []; activePosOrderId = null;
       ['pos-customer-name','pos-customer-phone','pos-notes'].forEach(k => document.getElementById(k).value = '');
       ['pos-shipping','pos-discount','pos-deposit'].forEach(k => document.getElementById(k).value = 0);
       renderPOS();
     });
-    document.getElementById('btn-issue-invoice').addEventListener('click', () => {
+    document.getElementById('btn-issue-invoice')?.addEventListener('click', () => {
       if (posItems.length === 0) { showToast('أضف صنف واحد على الأقل للفاتورة', 'warn'); return; }
       const shortages = posItems.filter(it => {
         const p = state.products.find(x => x.id === it.productId);
@@ -3048,14 +3048,14 @@
       }
       finalizeIssueInvoice();
     });
-    document.getElementById('btn-stock-warn-confirm').addEventListener('click', () => { closeModal('modal-stock-warn'); finalizeIssueInvoice(); });
+    document.getElementById('btn-stock-warn-confirm')?.addEventListener('click', () => { closeModal('modal-stock-warn'); finalizeIssueInvoice(); });
 
     // Expenses events
-    document.getElementById('btn-add-expense').addEventListener('click', () => {
+    document.getElementById('btn-add-expense')?.addEventListener('click', () => {
       document.getElementById('exp-desc').value = ''; document.getElementById('exp-amount').value = 0;
       openModal('modal-expense');
     });
-    document.getElementById('btn-save-expense').addEventListener('click', () => {
+    document.getElementById('btn-save-expense')?.addEventListener('click', () => {
       const amount = Number(document.getElementById('exp-amount').value) || 0;
       const desc = document.getElementById('exp-desc').value.trim();
       if (!desc || amount <= 0) { showToast('اكتب البيان ومبلغ صحيح', 'warn'); return; }
@@ -3065,29 +3065,29 @@
     });
 
     // Gallery arrows
-    document.getElementById('gallery-prev').addEventListener('click', () => {
+    document.getElementById('gallery-prev')?.addEventListener('click', () => {
       if (galleryState.images.length < 2) return;
       galleryState.idx = (galleryState.idx - 1 + galleryState.images.length) % galleryState.images.length; renderGalleryModal();
     });
-    document.getElementById('gallery-next').addEventListener('click', () => {
+    document.getElementById('gallery-next')?.addEventListener('click', () => {
       if (galleryState.images.length < 2) return;
       galleryState.idx = (galleryState.idx + 1) % galleryState.images.length; renderGalleryModal();
     });
 
-    document.getElementById('btn-save-global-promo').addEventListener('click', () => {
+    document.getElementById('btn-save-global-promo')?.addEventListener('click', () => {
       state.settings.globalDiscountEnabled = document.getElementById('promo-global-enabled').checked;
       state.settings.globalDiscountPercent = Math.min(80, Math.max(1, Number(document.getElementById('promo-global-pct').value) || 10));
       state.settings.globalDiscountLabel = document.getElementById('promo-global-label').value.trim() || 'عرض خاص';
       saveState();
       showToast(state.settings.globalDiscountEnabled ? `تم تفعيل خصم ${state.settings.globalDiscountPercent}% على المتجر ✓` : 'تم إيقاف خصم المناسبات ✓', 'success');
     });
-    document.getElementById('btn-save-loyalty-settings').addEventListener('click', () => {
+    document.getElementById('btn-save-loyalty-settings')?.addEventListener('click', () => {
       state.settings.loyaltyEnabled = document.getElementById('loy-enabled').checked;
       state.settings.loyaltyMinOrder = Math.max(0, Number(document.getElementById('loy-min-order').value) || 0);
       saveState();
       showToast('تم حفظ إعدادات كارت الولاء ✓', 'success');
     });
-    document.getElementById('btn-add-prize').addEventListener('click', () => {
+    document.getElementById('btn-add-prize')?.addEventListener('click', () => {
       const inp = document.getElementById('new-prize-input');
       const txt = inp.value.trim();
       if (!txt) return;
@@ -3099,7 +3099,7 @@
       saveState(); renderPromos(); if (window.lucide) lucide.createIcons();
       showToast('تمت إضافة الجائزة للعجلة ✓', 'success');
     });
-    document.getElementById('btn-save-wheel-prizes').addEventListener('click', () => {
+    document.getElementById('btn-save-wheel-prizes')?.addEventListener('click', () => {
       const list = getActiveWheelPrizes('loyalty');
       document.querySelectorAll('[data-prize-edit]').forEach(inp => {
         const idx = Number(inp.dataset.prizeEdit);
@@ -3182,7 +3182,7 @@
       }));
     }
 
-    document.getElementById('btn-submit-reward-order').addEventListener('click', () => {
+    document.getElementById('btn-submit-reward-order')?.addEventListener('click', () => {
       if (!activeRewardCtx) return;
       const rw = (state.loyaltyRewards[activeRewardCtx.phone] || [])[activeRewardCtx.rIdx];
       if (!rw || rw.used) { showToast('الكود تم استخدامه بالفعل!', 'warn'); closeModal('modal-reward-shop'); return; }
@@ -3224,7 +3224,7 @@
     });
 
     // Save Reward Offer Products & Seasonal Event Wheel in Admin
-    document.getElementById('btn-add-reward-offer').addEventListener('click', () => {
+    document.getElementById('btn-add-reward-offer')?.addEventListener('click', () => {
       const pid = document.getElementById('reward-add-prod').value;
       const pr = Number(document.getElementById('reward-add-price').value) || 0;
       if (!pid || pr <= 0) { showToast('اختر منتج واكتب سعر العرض', 'warn'); return; }
@@ -3235,7 +3235,7 @@
       saveState(); renderPromos(); if (window.lucide) lucide.createIcons();
       showToast('تمت إضافة المنتج لصفحة الخصم الحصري ✓', 'success');
     });
-    document.getElementById('btn-save-reward-offers').addEventListener('click', () => {
+    document.getElementById('btn-save-reward-offers')?.addEventListener('click', () => {
       state.settings.rewardMaxItems = Math.max(1, Number(document.getElementById('reward-max-items').value) || 2);
       document.querySelectorAll('[data-ro-price]').forEach(inp => {
         const idx = Number(inp.dataset.roPrice);
@@ -3243,7 +3243,7 @@
       });
       saveState(); showToast('تم حفظ إعدادات صفحة الخصم الحصري ✓', 'success');
     });
-    document.getElementById('btn-add-evt-prize').addEventListener('click', () => {
+    document.getElementById('btn-add-evt-prize')?.addEventListener('click', () => {
       const inp = document.getElementById('new-evt-prize-input');
       const txt = inp.value.trim(); if (!txt) return;
       const list = getActiveWheelPrizes('event');
@@ -3252,7 +3252,7 @@
       state.settings.eventWheelPrizes = list; inp.value = '';
       saveState(); renderPromos(); if (window.lucide) lucide.createIcons();
     });
-    document.getElementById('btn-save-evt-wheel').addEventListener('click', () => {
+    document.getElementById('btn-save-evt-wheel')?.addEventListener('click', () => {
       state.settings.eventWheelEnabled = document.getElementById('evt-wheel-enabled').checked;
       state.settings.eventWheelTitle = document.getElementById('evt-wheel-title').value.trim() || 'عجلة حظ المناسبات';
       state.settings.eventWheelMinOrder = Math.max(0, Number(document.getElementById('evt-wheel-min').value) || 0);
@@ -3265,10 +3265,10 @@
       saveState(); showToast(state.settings.eventWheelEnabled ? `تم تفعيل ${state.settings.eventWheelTitle} ✓` : 'تم إيقاف عجلة المناسبات ✓', 'success');
     });
 
-    document.getElementById('archive-search').addEventListener('input', renderArchive);
+    document.getElementById('archive-search')?.addEventListener('input', renderArchive);
 
     // Settings
-    document.getElementById('btn-add-gov').addEventListener('click', () => {
+    document.getElementById('btn-add-gov')?.addEventListener('click', () => {
       const name = document.getElementById('set-new-gov-name').value.trim();
       const rate = Math.max(0, Number(document.getElementById('set-new-gov-rate').value) || 0);
       if (!name) { showToast('اكتب اسم المحافظة الأول', 'warn'); return; }
@@ -3280,7 +3280,7 @@
       if (window.lucide) lucide.createIcons();
       showToast(`تمت إضافة "${name}" بسعر شحن ${rate} ج.م ✓`, 'success');
     });
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
+    document.getElementById('btn-open-settings')?.addEventListener('click', () => {
       document.getElementById('set-wa').value = state.settings.whatsapp || '';
       document.getElementById('set-vfc').value = state.settings.vodafoneCash || '';
       document.getElementById('set-insta').value = state.settings.instapay || '';
@@ -3295,7 +3295,7 @@
       openModal('modal-settings');
       if (window.lucide) lucide.createIcons();
     });
-    document.getElementById('btn-save-settings').addEventListener('click', () => {
+    document.getElementById('btn-save-settings')?.addEventListener('click', () => {
       state.settings.whatsapp = document.getElementById('set-wa').value.trim() || state.settings.whatsapp;
       state.settings.vodafoneCash = document.getElementById('set-vfc').value.trim() || state.settings.vodafoneCash;
       state.settings.instapay = document.getElementById('set-insta').value.trim() || state.settings.instapay;
@@ -3311,13 +3311,13 @@
       });
       saveState(); renderFooter(); closeModal('modal-settings'); showToast('تم حفظ الإعدادات والمحافظات وروابط التواصل ✓', 'success');
     });
-    document.getElementById('btn-export-backup').addEventListener('click', () => {
+    document.getElementById('btn-export-backup')?.addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'gift-shop-backup.json'; a.click(); URL.revokeObjectURL(url);
       showToast('تم تنزيل نسخة احتياطية ✓', 'success');
     });
-    document.getElementById('input-import-backup').addEventListener('change', (e) => {
+    document.getElementById('input-import-backup')?.addEventListener('change', (e) => {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -3470,7 +3470,7 @@
     };
 
     // Auth button click (open modal or confirm sign out via toast/second click)
-    document.getElementById('btn-customer-auth').addEventListener('click', async () => {
+    document.getElementById('btn-customer-auth')?.addEventListener('click', async () => {
       if (!_currentUser) { requireAuth(null); return; }
       await _sb.auth.signOut();
       _currentUser = null;
@@ -3482,7 +3482,7 @@
     });
 
     // Google Sign-In
-    document.getElementById('btn-google-signin').addEventListener('click', async () => {
+    document.getElementById('btn-google-signin')?.addEventListener('click', async () => {
       if (!_sb) return;
       const { error } = await _sb.auth.signInWithOAuth({
         provider: 'google',
@@ -3496,7 +3496,7 @@
     });
 
     // Email Sign-In
-    document.getElementById('btn-cust-signin').addEventListener('click', async () => {
+    document.getElementById('btn-cust-signin')?.addEventListener('click', async () => {
       const email = document.getElementById('cust-auth-email').value.trim();
       const password = document.getElementById('cust-auth-pass').value;
       const eb = document.getElementById('cust-auth-error');
@@ -3514,7 +3514,7 @@
     });
 
     // Email Sign-Up
-    document.getElementById('btn-cust-signup').addEventListener('click', async () => {
+    document.getElementById('btn-cust-signup')?.addEventListener('click', async () => {
       const email = document.getElementById('cust-auth-email').value.trim();
       const password = document.getElementById('cust-auth-pass').value;
       const eb = document.getElementById('cust-auth-error');
