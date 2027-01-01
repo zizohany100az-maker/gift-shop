@@ -1025,7 +1025,7 @@
   <canvas id="invoice-canvas" class="hidden"></canvas>
 
   <script>
-    const STORAGE_KEY = 'gift_shop_admin_cloud_v1';
+    const STORAGE_KEY = 'gift_shop_admin_clean_v2';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
     const ORDER_STAGES = ['مراجعة الفاتورة', 'التجهيز', 'التغليف', 'الشحن', 'تم الاستلام'];
     const WHEEL_PRIZES = [
@@ -1114,55 +1114,9 @@
           category: 'إكسسوارات', qty: 200, cost: 18, retail: 45, wholesale: 27, minQty: 30, minWholesaleQty: 50, images: [], variants: []
         }
       ],
-      orders: [
-        {
-          id: 'GS-1001', createdAt: '2027-01-01 01:15', customerName: 'أحمد محمود (تجريبي)', phone: '01012345678',
-          gov: 'القاهرة والجيزة', address: 'القاهرة - مصر الجديدة', shippingFee: 50, tier: 'retail', payment: 'فودافون كاش',
-          transferConfirmed: false, status: 'التجهيز', invoiceIssued: false, invoiceId: null,
-          notes: 'طباعة صورة + اسم باللون الأسود',
-          items: [
-            { productId: 'P1', name: 'مج سبلميشن أبيض 11 أونز', qty: 2, originalPrice: 110, unitPrice: 110, cost: 45 },
-            { productId: 'P6', name: 'ميدالية أكريليك سبلميشن وشين', qty: 1, originalPrice: 35, unitPrice: 35, cost: 12 }
-          ],
-          total: 305
-        },
-        // Demo customer with 5 completed orders so user can test Loyalty Card & Spin the Wheel immediately!
-        {
-          id: 'GS-0991', createdAt: '2026-12-01', customerName: 'سارة علي (تجريبي - عميلة ولاء)', phone: '01055555555',
-          gov: 'القاهرة والجيزة', address: 'مدينة نصر', shippingFee: 50, tier: 'retail', payment: 'إنستاباي',
-          transferConfirmed: true, status: 'تم الاستلام', invoiceIssued: true, invoiceId: 'INV-1991', notes: '',
-          items: [{ productId: 'P1', name: 'مج سبلميشن أبيض 11 أونز', qty: 1, originalPrice: 110, unitPrice: 110, cost: 45 }], total: 160
-        },
-        {
-          id: 'GS-0992', createdAt: '2026-12-08', customerName: 'سارة علي (تجريبي - عميلة ولاء)', phone: '01055555555',
-          gov: 'القاهرة والجيزة', address: 'مدينة نصر', shippingFee: 50, tier: 'retail', payment: 'فودافون كاش',
-          transferConfirmed: true, status: 'تم الاستلام', invoiceIssued: true, invoiceId: 'INV-1992', notes: '',
-          items: [{ productId: 'P2', name: 'مج سحري حراري (يتغير لونه)', qty: 1, originalPrice: 170, unitPrice: 170, cost: 75 }], total: 220
-        },
-        {
-          id: 'GS-0993', createdAt: '2026-12-15', customerName: 'سارة علي (تجريبي - عميلة ولاء)', phone: '01055555555',
-          gov: 'القاهرة والجيزة', address: 'مدينة نصر', shippingFee: 50, tier: 'retail', payment: 'إنستاباي',
-          transferConfirmed: true, status: 'تم الاستلام', invoiceIssued: true, invoiceId: 'INV-1993', notes: '',
-          items: [{ productId: 'P5', name: 'بوكس هدية (مج + كوستر + ميدالية)', qty: 1, originalPrice: 230, unitPrice: 230, cost: 95 }], total: 280
-        },
-        {
-          id: 'GS-0994', createdAt: '2026-12-22', customerName: 'سارة علي (تجريبي - عميلة ولاء)', phone: '01055555555',
-          gov: 'القاهرة والجيزة', address: 'مدينة نصر', shippingFee: 50, tier: 'retail', payment: 'فودافون كاش',
-          transferConfirmed: true, status: 'تم الاستلام', invoiceIssued: true, invoiceId: 'INV-1994', notes: '',
-          items: [{ productId: 'P6', name: 'ميدالية أكريليك سبلميشن وشين', qty: 2, originalPrice: 35, unitPrice: 35, cost: 12 }], total: 120
-        },
-        {
-          id: 'GS-0995', createdAt: '2026-12-29', customerName: 'سارة علي (تجريبي - عميلة ولاء)', phone: '01055555555',
-          gov: 'القاهرة والجيزة', address: 'مدينة نصر', shippingFee: 50, tier: 'retail', payment: 'إنستاباي',
-          transferConfirmed: true, status: 'تم الاستلام', invoiceIssued: true, invoiceId: 'INV-1995', notes: '',
-          items: [{ productId: 'P3', name: 'مج ألوان داخلي + يد ملونة', qty: 1, originalPrice: 140, unitPrice: 140, cost: 60 }], total: 190
-        }
-      ],
+      orders: [],
       invoices: [],
-      expenses: [
-        { id: 'EX1', date: '2026-12-28', category: 'أحبار وورق سبلميشن', desc: 'رزمة ورق سبلميشن A4 (تجريبي)', amount: 180 },
-        { id: 'EX2', date: '2026-12-30', category: 'تغليف وعلب وبابلز', desc: 'علب هدايا + رول بابلز (تجريبي)', amount: 120 }
-      ],
+      expenses: [],
       loyaltyRewards: {}, // { normalizedPhone: [{ cycle: 1, prize, code, date }] }
       nextOrderNum: 1002,
       nextInvoiceNum: 2001
@@ -3398,7 +3352,7 @@
           if (stRow.data.nextInvoiceNum) state.nextInvoiceNum = stRow.data.nextInvoiceNum;
         }
         const { data: ordRows } = await _sb.from('public_orders').select('*').order('created_at', { ascending: false });
-        if (Array.isArray(ordRows) && ordRows.length > 0) {
+        if (Array.isArray(ordRows)) {
           state.orders = ordRows.map(r => ({
             id: r.id,
             createdAt: (r.created_at || '').slice(0, 16).replace('T', ' '),
@@ -3430,8 +3384,8 @@
               if (ph) { if (!rws[ph]) rws[ph] = []; rws[ph].push(r.payload); }
             }
           });
-          if (invs.length > 0) state.invoices = invs;
-          if (exps.length > 0) state.expenses = exps;
+          state.invoices = invs;
+          state.expenses = exps;
           if (Object.keys(rws).length > 0) state.loyaltyRewards = rws;
         }
         _cloudReady = true;
