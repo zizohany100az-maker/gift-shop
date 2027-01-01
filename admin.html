@@ -2032,8 +2032,16 @@
         const ord = state.orders.find(x => x.id === btn.dataset.toggleTransfer);
         if (!ord) return;
         ord.transferConfirmed = !ord.transferConfirmed;
-        saveState(); renderOrders();
-        showToast(ord.transferConfirmed ? 'تم تأكيد استلام التحويل ✓' : 'تم إلغاء علامة التحويل', 'info');
+        if (ord.transferConfirmed && ord.status === 'مراجعة الفاتورة') {
+          ord.status = 'التجهيز';
+        }
+        saveState(); updateOrderBadges(); renderOrders();
+        showToast(
+          ord.transferConfirmed
+            ? (ord.status === 'التجهيز' ? 'تم تأكيد التحويل ونقل الأوردر لمرحلة «التجهيز» ✓' : 'تم تأكيد استلام التحويل ✓')
+            : 'تم إلغاء علامة التحويل',
+          ord.transferConfirmed ? 'success' : 'info'
+        );
       }));
 
       list.querySelectorAll('[data-order-to-pos]').forEach(btn => btn.addEventListener('click', () => {
