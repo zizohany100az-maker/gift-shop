@@ -1024,6 +1024,22 @@
   <!-- Hidden canvas for generating PNG invoice -->
   <canvas id="invoice-canvas" class="hidden"></canvas>
 
+
+  <!-- MODAL: Confirm Delete Order -->
+  <div id="modal-del-order" class="fixed inset-0 bg-black/50 z-[70] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-gray-900">حذف الأوردر نهائياً؟</h3>
+      <p id="del-order-msg" class="text-xs text-gray-600"></p>
+      <div class="flex gap-2 pt-1">
+        <button id="btn-confirm-del-order" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-extrabold text-xs hover:bg-red-700">أيوه، احذف الأوردر</button>
+        <button data-close="modal-del-order" class="flex-1 py-2.5 rounded-xl border border-gray-200 font-bold text-xs text-gray-700">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gift_shop_admin_clean_v2';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
@@ -1973,6 +1989,9 @@
               <a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1">
                 <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
               </a>
+              <button data-del-order="${o.id}" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold flex items-center gap-1 hover:bg-red-100" title="حذف الأوردر نهائياً">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف
+              </button>
             </div>
           </div>
         </div>
@@ -1997,6 +2016,16 @@
         ord.status = sel.value;
         saveState(); updateOrderBadges(); renderOrders();
         showToast(`تم تحديث ${ord.id} إلى "${ord.status}"`, 'success');
+      }));
+
+      list.querySelectorAll('[data-del-order]').forEach(btn => btn.addEventListener('click', () => {
+        const oid = btn.dataset.delOrder;
+        const ord = state.orders.find(x => x.id === oid);
+        if (!ord) return;
+        window._pendingDelOrderId = oid;
+        document.getElementById('del-order-msg').textContent = `سيتم حذف الأوردر ${ord.id} (${ord.customerName}) نهائياً من قاعدة البيانات.`;
+        openModal('modal-del-order');
+        if (window.lucide) lucide.createIcons();
       }));
 
       list.querySelectorAll('[data-toggle-transfer]').forEach(btn => btn.addEventListener('click', () => {
@@ -3495,6 +3524,22 @@
       await loadAdminFromCloud();
       switchTab('orders');
       showToast('أهلاً بيك في لوحة إدارة Gift Shop ✓', 'success');
+    });
+
+
+    document.getElementById('btn-confirm-del-order')?.addEventListener('click', async () => {
+      const oid = window._pendingDelOrderId;
+      if (!oid) return;
+      state.orders = state.orders.filter(x => x.id !== oid);
+      if (_sb && _cloudReady) {
+        await _sb.from('public_orders').delete().eq('id', oid);
+      }
+      saveState();
+      window._pendingDelOrderId = null;
+      closeModal('modal-del-order');
+      renderOrders();
+      updateOrderBadges();
+      showToast(`تم حذف الأوردر ${oid} نهائياً ✓`, 'info');
     });
 
     checkAdminAuth();
