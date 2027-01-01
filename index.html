@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gift Shop | نظام المتجر والتتبع والولاء والجرد والكاشير</title>
+  <title>Gift Shop | للطباعة والهدايا السبلميشن</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -61,7 +61,7 @@
         <img id="header-logo" src="logo.png" alt="Gift Shop" class="h-9 sm:h-10 w-auto object-contain rounded-lg" />
         <div class="leading-tight hidden lg:block">
           <div class="font-extrabold text-sm text-gray-900">Gift Shop</div>
-          <div class="text-[10px] text-gray-500">متجر • تتبع وولاء • جرد • كاشير</div>
+          <div class="text-[10px] text-gray-500">للطباعة والهدايا السبلميشن</div>
         </div>
       </div>
 
@@ -974,6 +974,36 @@
 
   <!-- Hidden canvas for generating PNG invoice -->
   <canvas id="invoice-canvas" class="hidden"></canvas>
+
+  <!-- MODAL: Customer Auth (Google Sign-In + Email/Password) -->
+  <div id="modal-customer-auth" class="fixed inset-0 bg-black/60 z-[90] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-gray-900">تسجيل الدخول — Gift Shop</h3>
+        <button data-close="modal-customer-auth" class="p-1.5 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-gray-500">سجّل دخول عشان تحفظ طلباتك وكارت الولاء بتاعك باسمك — محدش غيرك هيقدر يشوفهم!</p>
+
+      <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl border-2 border-gray-200 bg-white hover:bg-gray-50 text-sm font-extrabold text-gray-800 flex items-center justify-center gap-2 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
+        المتابعة بحساب Google
+      </button>
+
+      <div class="flex items-center gap-2 text-[11px] text-gray-400 font-bold">
+        <div class="flex-1 h-px bg-gray-200"></div>أو بإيميل وباسورد<div class="flex-1 h-px bg-gray-200"></div>
+      </div>
+
+      <div class="space-y-2 text-right">
+        <input id="cust-auth-email" type="email" placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+        <input id="cust-auth-pass" type="password" placeholder="كلمة المرور (6 أحرف أو أكتر)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+      </div>
+      <div id="cust-auth-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-2"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cust-signin" type="button" class="py-2.5 rounded-xl bg-gray-900 text-white text-xs font-extrabold hover:opacity-90">تسجيل دخول</button>
+        <button id="btn-cust-signup" type="button" class="py-2.5 rounded-xl btn-cyan text-xs font-extrabold hover:opacity-90">إنشاء حساب جديد</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const STORAGE_KEY = 'gift_shop_sublimation_v3';
@@ -3559,35 +3589,7 @@
 
   </script>
 
-  <!-- MODAL: Customer Auth (Google Sign-In + Email/Password) -->
-  <div id="modal-customer-auth" class="fixed inset-0 bg-black/60 z-[90] hidden items-center justify-center p-3">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 space-y-4 text-center">
-      <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-lg text-gray-900">تسجيل الدخول — Gift Shop</h3>
-        <button data-close="modal-customer-auth" class="p-1.5 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <p class="text-xs text-gray-500">سجّل دخول عشان تحفظ طلباتك وكارت الولاء بتاعك باسمك — محدش غيرك هيقدر يشوفهم!</p>
 
-      <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl border-2 border-gray-200 bg-white hover:bg-gray-50 text-sm font-extrabold text-gray-800 flex items-center justify-center gap-2 transition">
-        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
-        المتابعة بحساب Google
-      </button>
-
-      <div class="flex items-center gap-2 text-[11px] text-gray-400 font-bold">
-        <div class="flex-1 h-px bg-gray-200"></div>أو بإيميل وباسورد<div class="flex-1 h-px bg-gray-200"></div>
-      </div>
-
-      <div class="space-y-2 text-right">
-        <input id="cust-auth-email" type="email" placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
-        <input id="cust-auth-pass" type="password" placeholder="كلمة المرور (6 أحرف أو أكتر)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
-      </div>
-      <div id="cust-auth-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-2"></div>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-cust-signin" type="button" class="py-2.5 rounded-xl bg-gray-900 text-white text-xs font-extrabold hover:opacity-90">تسجيل دخول</button>
-        <button id="btn-cust-signup" type="button" class="py-2.5 rounded-xl btn-cyan text-xs font-extrabold hover:opacity-90">إنشاء حساب جديد</button>
-      </div>
-    </div>
-  </div>
 
 </body>
 </html>
