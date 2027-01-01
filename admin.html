@@ -107,6 +107,9 @@
         <button data-tab="promos" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
           <i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> العروض والولاء
         </button>
+        <button data-tab="customers" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> العملاء
+        </button>
         <button data-tab="archive" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
           <i data-lucide="archive" class="w-3.5 h-3.5"></i> الأرشيف
         </button>
@@ -299,6 +302,12 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-7 space-y-4">
           <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+            <div class="pb-2 border-b border-gray-100">
+              <label class="block text-[11px] font-bold text-[#19A1DC] mb-1">اختيار سريع من العملاء المسجّلين (اضغط ليُضاف اسمه ورقمه تلقائياً)</label>
+              <select id="pos-customer-picker" class="w-full px-3 py-2 rounded-xl border border-[#19A1DC]/40 bg-[#19A1DC]/5 text-xs font-bold text-gray-800 focus:outline-none">
+                <option value="">-- اختر عميل أو اكتب بياناته تحت --</option>
+              </select>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-gray-600 mb-1">اسم العميل</label>
@@ -544,6 +553,27 @@
       </div>
     </section>
 
+    <!-- TAB: CUSTOMERS DIRECTORY (CRM) -->
+    <section id="tab-customers" class="tab-panel hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-gray-900">سجل العملاء</h2>
+          <p class="text-xs text-gray-500">بيتضاف فيه كل عميل ورقم تليفونه تلقائياً مع كل فاتورة — وتقدر تعمل لأي عميل فاتورة أو تشوف فواتيره بضغطة</p>
+        </div>
+        <button id="btn-add-customer" class="px-3.5 py-2 rounded-xl btn-cyan text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> إضافة عميل جديد
+        </button>
+      </div>
+
+      <div id="customers-kpi" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4"></div>
+
+      <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4">
+        <input id="customers-search" type="text" placeholder="ابحث باسم العميل أو رقم تليفونه..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+      </div>
+
+      <div id="customers-list" class="space-y-2.5"></div>
+    </section>
+
     <!-- TAB 7: ARCHIVE -->
     <section id="tab-archive" class="tab-panel hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -559,7 +589,7 @@
       <div id="archive-kpi" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
 
       <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4">
-        <input id="archive-search" type="text" placeholder="ابحث برقم الفاتورة أو اسم العميل أو اسم منتج..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
+        <input id="archive-search" type="text" placeholder="ابحث باسم العميل أو رقم تليفونه أو رقم الفاتورة أو اسم منتج..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
       </div>
 
       <div id="archive-list" class="space-y-3"></div>
@@ -606,6 +636,9 @@
     </button>
     <button data-tab="promos" class="nav-btn-m flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
       <i data-lucide="badge-percent" class="w-5 h-5"></i><span>العروض</span>
+    </button>
+    <button data-tab="customers" class="nav-btn-m flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
+      <i data-lucide="users" class="w-5 h-5"></i><span>العملاء</span>
     </button>
     <button data-tab="archive" class="nav-btn-m flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
       <i data-lucide="archive" class="w-5 h-5"></i><span>الأرشيف</span>
@@ -1048,6 +1081,30 @@
     </div>
   </div>
 
+
+  <!-- MODAL: Add/Edit Customer -->
+  <div id="modal-customer" class="fixed inset-0 bg-black/50 z-[70] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+        <h3 class="font-extrabold text-base text-gray-900">إضافة عميل للسجل</h3>
+        <button data-close="modal-customer" class="p-1.5 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-600 mb-1">اسم العميل *</label>
+        <input id="cust-new-name" type="text" placeholder="مثال: محمد أحمد" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-600 mb-1">رقم التليفون / واتساب *</label>
+        <input id="cust-new-phone" type="tel" placeholder="01xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-600 mb-1">ملاحظات / محافظة (اختياري)</label>
+        <input id="cust-new-notes" type="text" placeholder="مثال: عميل جملة - القاهرة" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
+      </div>
+      <button id="btn-save-customer" class="w-full py-2.5 rounded-xl btn-cyan font-extrabold text-sm">حفظ العميل</button>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gift_shop_admin_clean_v2';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
@@ -1142,6 +1199,7 @@
       orders: [],
       invoices: [],
       expenses: [],
+      customers: [],
       loyaltyRewards: {}, // { normalizedPhone: [{ cycle: 1, prize, code, date }] }
       nextOrderNum: 1002,
       nextInvoiceNum: 2001
@@ -1299,6 +1357,7 @@
             if (parsed.settings.eventWheelMinOrder === undefined) parsed.settings.eventWheelMinOrder = 300;
             if (!Array.isArray(parsed.settings.eventWheelPrizes) || parsed.settings.eventWheelPrizes.length < 2) parsed.settings.eventWheelPrizes = [...defaultState.settings.eventWheelPrizes];
             if (!Array.isArray(parsed.expenses)) parsed.expenses = [];
+            if (!Array.isArray(parsed.customers)) parsed.customers = [];
             if (!parsed.loyaltyRewards) parsed.loyaltyRewards = {};
             parsed.products = parsed.products.map(p => ({ ...p, minWholesaleQty: getMinWholesaleQty(p), images: Array.isArray(p.images) ? p.images : [], variants: Array.isArray(p.variants) ? p.variants : [] }));
             return parsed;
@@ -2197,7 +2256,124 @@
     }
 
     // 5. POS
+    function upsertCustomerRecord(name, phone, notes) {
+      const cleanName = (name || '').trim();
+      const cleanPhone = (phone || '').trim();
+      const np = normPhone(cleanPhone);
+      if ((!cleanName || cleanName === 'عميل نقدي') && !np) return;
+      if (!Array.isArray(state.customers)) state.customers = [];
+      let existing = np ? state.customers.find(c => normPhone(c.phone) === np) : null;
+      if (!existing && cleanName && cleanName !== 'عميل نقدي') {
+        existing = state.customers.find(c => c.name === cleanName && !normPhone(c.phone));
+      }
+      if (existing) {
+        if (cleanName && cleanName !== 'عميل نقدي') existing.name = cleanName;
+        if (cleanPhone) existing.phone = cleanPhone;
+        if (notes) existing.notes = notes;
+        existing.updatedAt = todayStr();
+      } else {
+        state.customers.unshift({
+          id: 'CU-' + (np || Date.now().toString().slice(-6)),
+          name: cleanName || 'عميل بدون اسم',
+          phone: cleanPhone,
+          notes: notes || '',
+          createdAt: todayStr(),
+          updatedAt: todayStr()
+        });
+      }
+    }
+
+    function renderPosCustomerPicker() {
+      const sel = document.getElementById('pos-customer-picker');
+      if (!sel) return;
+      const list = Array.isArray(state.customers) ? state.customers : [];
+      sel.innerHTML = `<option value="">-- اختر عميل مسجّل (${list.length}) أو اكتب بياناته تحت --</option>` +
+        list.map(c => `<option value="${c.id}">${c.name}${c.phone ? ' — ' + c.phone : ''}</option>`).join('');
+    }
+
+    function renderCustomers() {
+      const list = Array.isArray(state.customers) ? state.customers : [];
+      const q = (document.getElementById('customers-search')?.value || '').trim().toLowerCase();
+      const qPhone = normPhone(q);
+
+      document.getElementById('customers-kpi').innerHTML = [
+        { label: 'إجمالي العملاء المسجّلين', val: list.length, cls: 'text-[#19A1DC]' },
+        { label: 'عملاء بأرقام هواتف', val: list.filter(c => normPhone(c.phone)).length, cls: 'text-emerald-600' },
+        { label: 'إجمالي الفواتير الصادرة', val: state.invoices.length, cls: 'text-gray-900' }
+      ].map(c => `<div class="bg-white rounded-2xl border border-gray-200 p-3 text-center"><div class="text-xs text-gray-500 font-bold">${c.label}</div><div class="text-2xl font-extrabold ${c.cls} mt-0.5">${c.val}</div></div>`).join('');
+
+      const filtered = list.filter(c =>
+        !q || (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q) || (qPhone.length >= 4 && normPhone(c.phone).includes(qPhone))
+      );
+
+      const box = document.getElementById('customers-list');
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 text-sm">لا يوجد عملاء بعد — أضف عميل يدوياً أو أصدر فاتورة من الكاشير وهيتضاف تلقائياً!</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(c => {
+        const cp = normPhone(c.phone);
+        const custInvs = state.invoices.filter(inv =>
+          (cp && normPhone(inv.customerPhone) === cp) ||
+          (!cp && (inv.customerName || '').trim() === (c.name || '').trim())
+        );
+        const totalSpent = custInvs.reduce((acc, inv) => acc + Math.max(0, Number(inv.total) - (Number(inv.refundedTotal) || 0)), 0);
+        return `
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-gray-900 text-sm">${c.name}</span>
+                <span class="text-xs font-bold text-[#19A1DC] select-all">${c.phone || 'بدون رقم'}</span>
+              </div>
+              <div class="text-[11px] text-gray-500 mt-0.5">
+                فواتير: <strong>${custInvs.length}</strong> • صافي المشتريات: <strong>${formatMoney(totalSpent)}</strong>${c.notes ? ' • ' + c.notes : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cust-pos="${c.id}" class="px-3 py-1.5 rounded-xl gold-gradient text-gray-900 text-xs font-extrabold flex items-center gap-1">
+                <i data-lucide="receipt" class="w-3.5 h-3.5"></i> فاتورة جديدة
+              </button>
+              <button type="button" data-cust-invs="${c.id}" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i> فواتيره (${custInvs.length})
+              </button>
+              ${cp ? `<a href="https://wa.me/${cp.replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
+              <button type="button" data-cust-del="${c.id}" class="p-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 hover:bg-red-100" title="حذف العميل"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-cust-pos]').forEach(btn => btn.addEventListener('click', () => {
+        const c = state.customers.find(x => x.id === btn.dataset.custPos);
+        if (!c) return;
+        activePosOrderId = null;
+        document.getElementById('pos-customer-name').value = c.name || '';
+        document.getElementById('pos-customer-phone').value = c.phone || '';
+        switchTab('pos');
+        showToast(`تم إضافة "${c.name}" في الكاشير ✓`, 'info');
+      }));
+      box.querySelectorAll('[data-cust-invs]').forEach(btn => btn.addEventListener('click', () => {
+        const c = state.customers.find(x => x.id === btn.dataset.custInvs);
+        if (!c) return;
+        document.getElementById('archive-search').value = c.phone || c.name || '';
+        switchTab('archive');
+      }));
+      box.querySelectorAll('[data-cust-del]').forEach(btn => btn.addEventListener('click', async () => {
+        const cid = btn.dataset.custDel;
+        state.customers = state.customers.filter(x => x.id !== cid);
+        if (_sb && _cloudReady) {
+          await _sb.from('admin_records').delete().eq('id', cid);
+        }
+        saveState();
+        renderCustomers();
+        if (window.lucide) lucide.createIcons();
+        showToast('تم حذف العميل من السجل', 'info');
+      }));
+    }
+
     function renderPOS() {
+      renderPosCustomerPicker();
       const banner = document.getElementById('pos-linked-banner');
       if (activePosOrderId) {
         banner.classList.remove('hidden');
@@ -2309,6 +2485,7 @@
         linkedOrderId: activePosOrderId || null
       };
       state.invoices.unshift(inv);
+      upsertCustomerRecord(inv.customerName, inv.customerPhone, '');
 
       if (activePosOrderId) {
         const ord = state.orders.find(x => x.id === activePosOrderId);
@@ -2600,7 +2777,15 @@
       ].map(c => `<div class="bg-white rounded-2xl border border-gray-200 p-3 text-center"><div class="text-[11px] text-gray-500 font-bold">${c.label}</div><div class="text-xl font-extrabold ${c.cls} mt-0.5">${c.val}</div></div>`).join('');
 
       const q = (document.getElementById('archive-search').value || '').trim().toLowerCase();
-      const filtered = state.invoices.filter(inv => !q || inv.id.toLowerCase().includes(q) || (inv.customerName || '').toLowerCase().includes(q) || inv.items.some(it => it.name.toLowerCase().includes(q)));
+      const qPh = normPhone(q);
+      const filtered = state.invoices.filter(inv =>
+        !q ||
+        inv.id.toLowerCase().includes(q) ||
+        (inv.customerName || '').toLowerCase().includes(q) ||
+        (inv.customerPhone || '').includes(q) ||
+        (qPh.length >= 4 && normPhone(inv.customerPhone).includes(qPh)) ||
+        inv.items.some(it => it.name.toLowerCase().includes(q))
+      );
       const list = document.getElementById('archive-list');
       if (filtered.length === 0) {
         list.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 text-sm">لا توجد فواتير محفوظة بعد — أصدر أول فاتورة من الكاشير</div>`;
@@ -2611,7 +2796,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-extrabold text-[#19A1DC]">${inv.id}</span>
-              <span class="font-extrabold text-gray-900 mx-1.5">${inv.customerName || 'عميل نقدي'}</span>
+              <span class="font-extrabold text-gray-900 mx-1.5">${inv.customerName || 'عميل نقدي'}</span>${inv.customerPhone ? `<span class="text-xs font-bold text-gray-500 ml-1">${inv.customerPhone}</span>` : ''}
               <span class="text-xs text-gray-500">${inv.date}</span>
               ${inv.returnStatus ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-extrabold mr-1 ${inv.returnStatus === 'مرتجع كلي' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${inv.returnStatus}</span>` : ''}
             </div>
@@ -2765,6 +2950,7 @@
       if (currentTab === 'pos') renderPOS();
       if (currentTab === 'expenses') renderExpenses();
       if (currentTab === 'promos') renderPromos();
+      if (currentTab === 'customers') renderCustomers();
       if (currentTab === 'archive') renderArchive();
       if (window.lucide) lucide.createIcons();
     }
@@ -3501,10 +3687,11 @@
         }
         const { data: recRows } = await _sb.from('admin_records').select('*').order('created_at', { ascending: false });
         if (Array.isArray(recRows)) {
-          const invs = [], exps = [], rws = {};
+          const invs = [], exps = [], custs = [], rws = {};
           recRows.forEach(r => {
             if (r.kind === 'invoice') invs.push(r.payload);
             else if (r.kind === 'expense') exps.push(r.payload);
+            else if (r.kind === 'customer') custs.push(r.payload);
             else if (r.kind === 'loyalty_reward') {
               const ph = normPhone(r.phone || '');
               if (ph) { if (!rws[ph]) rws[ph] = []; rws[ph].push(r.payload); }
@@ -3512,6 +3699,7 @@
           });
           state.invoices = invs;
           state.expenses = exps;
+          state.customers = custs;
           if (Object.keys(rws).length > 0) state.loyaltyRewards = rws;
         }
         _cloudReady = true;
@@ -3561,6 +3749,11 @@
       });
       state.expenses.forEach(ex => {
         _sb.from('admin_records').upsert({ id: ex.id, kind: 'expense', phone: '', payload: ex }).then(() => {});
+      });
+      (state.customers || []).forEach(c => {
+        if (c && c.id) {
+          _sb.from('admin_records').upsert({ id: c.id, kind: 'customer', phone: normPhone(c.phone || ''), payload: c }).then(() => {});
+        }
       });
       Object.keys(state.loyaltyRewards || {}).forEach(ph => {
         (state.loyaltyRewards[ph] || []).forEach(rw => {
@@ -3649,6 +3842,34 @@
       renderOrders();
       updateOrderBadges();
       showToast(`تم حذف الأوردر ${oid} نهائياً ✓`, 'info');
+    });
+
+
+    document.getElementById('pos-customer-picker')?.addEventListener('change', (e) => {
+      const c = (state.customers || []).find(x => x.id === e.target.value);
+      if (!c) return;
+      document.getElementById('pos-customer-name').value = c.name || '';
+      document.getElementById('pos-customer-phone').value = c.phone || '';
+      showToast(`تم اختيار "${c.name}" ✓`, 'info');
+    });
+    document.getElementById('customers-search')?.addEventListener('input', renderCustomers);
+    document.getElementById('btn-add-customer')?.addEventListener('click', () => {
+      document.getElementById('cust-new-name').value = '';
+      document.getElementById('cust-new-phone').value = '';
+      document.getElementById('cust-new-notes').value = '';
+      openModal('modal-customer');
+    });
+    document.getElementById('btn-save-customer')?.addEventListener('click', () => {
+      const name = document.getElementById('cust-new-name').value.trim();
+      const phone = document.getElementById('cust-new-phone').value.trim();
+      const notes = document.getElementById('cust-new-notes').value.trim();
+      if (!name || !phone) { showToast('اكتب اسم العميل ورقم تليفونه', 'warn'); return; }
+      upsertCustomerRecord(name, phone, notes);
+      saveState();
+      closeModal('modal-customer');
+      renderCustomers();
+      if (window.lucide) lucide.createIcons();
+      showToast(`تم حفظ العميل "${name}" في السجل ✓`, 'success');
     });
 
     checkAdminAuth();
