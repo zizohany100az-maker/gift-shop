@@ -1,0 +1,18 @@
+{
+  "name": "Gift Shop",
+  "short_name": "Gift Shop",
+  "description": "متجر وإدارة Gift Shop للطباعة والهدايا السبلميشن",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/admin.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
