@@ -118,6 +118,7 @@
           <span class="hidden sm:inline">السلة</span>
           <span id="cart-count-badge" class="bg-[#E90A75] text-white text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">0</span>
         </button>
+                <button id="btn-admin-logout" title="تسجيل خروج الأدمن" class="px-2.5 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition">خروج</button>
         <button id="btn-open-settings" title="الإعدادات" class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition text-gray-700">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
@@ -1024,7 +1025,7 @@
   <canvas id="invoice-canvas" class="hidden"></canvas>
 
   <script>
-    const STORAGE_KEY = 'gift_shop_sublimation_v3';
+    const STORAGE_KEY = 'gift_shop_admin_cloud_v1';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
     const ORDER_STAGES = ['مراجعة الفاتورة', 'التجهيز', 'التغليف', 'الشحن', 'تم الاستلام'];
     const WHEEL_PRIZES = [
@@ -3476,18 +3477,46 @@
       });
     };
 
-    async function checkAdminAuth() {
-      const gate = document.getElementById('admin-login-gate');
-      if (!_sb) { gate.classList.add('hidden'); switchTab('orders'); return; }
-      const { data: { session } } = await _sb.auth.getSession();
-      if (session) {
-        gate.classList.add('hidden');
-        await loadAdminFromCloud();
-        switchTab('orders');
-      } else {
-        gate.classList.remove('hidden');
+    async function isCurrentUserAdmin() {
+      if (!_sb) return false;
+      try {
+        const { data, error } = await _sb.rpc('is_admin');
+        if (error) return false;
+        return data === true;
+      } catch (e) {
+        return false;
       }
     }
+
+    async function checkAdminAuth() {
+      const gate = document.getElementById('admin-login-gate');
+      const errBox = document.getElementById('login-error');
+      if (!_sb) { gate.classList.remove('hidden'); return; }
+      const { data: { session } } = await _sb.auth.getSession();
+      if (session) {
+        const ok = await isCurrentUserAdmin();
+        if (ok) {
+          gate.classList.add('hidden');
+          await loadAdminFromCloud();
+          switchTab('orders');
+          return;
+        } else {
+          if (errBox) {
+            errBox.textContent = 'الحساب المسجّل حالياً (' + (session.user.email || '') + ') حساب عميل مش حساب أدمن! سجّل دخول بإيميل الأدمن.';
+            errBox.classList.remove('hidden');
+          }
+          gate.classList.remove('hidden');
+          return;
+        }
+      }
+      gate.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-admin-logout')?.addEventListener('click', async () => {
+      if (_sb) await _sb.auth.signOut();
+      document.getElementById('admin-login-gate').classList.remove('hidden');
+      showToast('تم تسجيل الخروج من لوحة الأدمن', 'info');
+    });
 
     document.getElementById('btn-admin-login').addEventListener('click', async () => {
       const email = document.getElementById('login-email').value.trim();
@@ -3498,6 +3527,13 @@
       const { error } = await _sb.auth.signInWithPassword({ email, password });
       if (error) {
         errBox.textContent = 'الإيميل أو الباسورد غير صحيح';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      const ok = await isCurrentUserAdmin();
+      if (!ok) {
+        await _sb.auth.signOut();
+        errBox.textContent = 'الحساب ده حساب عميل مش حساب أدمن — ممنوع الدخول!';
         errBox.classList.remove('hidden');
         return;
       }
