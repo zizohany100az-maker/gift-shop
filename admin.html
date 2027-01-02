@@ -2496,7 +2496,22 @@
         if (alerts.length > 0) {
           alertBox.classList.remove('hidden');
           alertBox.innerHTML = `<div class="font-extrabold text-xs text-[#E90A75] flex items-center gap-1.5"><i data-lucide="bell-ring" class="w-4 h-4"></i> عملاء طلبوا منتجات خلصانة (${alerts.length}):</div>` +
-            alerts.slice(0, 6).map(a => `<div class="text-xs bg-white rounded-lg px-3 py-1.5 border border-pink-100 flex justify-between"><span><strong>${a.productName}</strong> — ${a.customer || 'عميل'}</span><span class="text-gray-400">${a.date || ''}</span></div>`).join('');
+            alerts.map(a => `
+              <div class="text-xs bg-white rounded-lg px-3 py-2 border border-pink-100 flex flex-wrap items-center justify-between gap-2">
+                <span><strong>${a.productName}</strong> — <span class="text-[#19A1DC] font-bold">${a.customer || 'عميل'}</span></span>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] text-gray-400">${a.date || ''}</span>
+                  <button type="button" data-del-restock="${a._recId || a.id}" class="px-2 py-0.5 rounded bg-gray-100 text-gray-600 hover:bg-red-50 hover:text-red-600 font-bold text-[10px]">تم ✓</button>
+                </div>
+              </div>
+            `).join('');
+          alertBox.querySelectorAll('[data-del-restock]').forEach(btn => btn.addEventListener('click', async () => {
+            const rid = btn.dataset.delRestock;
+            state.settings._restockAlerts = (state.settings._restockAlerts || []).filter(x => (x._recId || x.id) !== rid);
+            if (_sb && _cloudReady) await _sb.from('admin_records').delete().eq('id', rid);
+            renderInventory(); if (window.lucide) lucide.createIcons();
+            showToast('تم إزالة التنبيه ✓', 'info');
+          }));
         } else {
           alertBox.classList.add('hidden');
         }
@@ -4063,12 +4078,12 @@
         }
         const { data: recRows } = await _sb.from('admin_records').select('*').order('created_at', { ascending: false });
         if (Array.isArray(recRows)) {
-          const invs = [], exps = [], custs = [], rws = {};
+          const invs = [], exps = [], custs = [], rws = {}, restocks = [];
           recRows.forEach(r => {
             if (r.kind === 'invoice') invs.push(r.payload);
             else if (r.kind === 'expense') exps.push(r.payload);
             else if (r.kind === 'customer') custs.push(r.payload);
-            else if (r.payload && r.payload._type === 'restock_request') { if (!state.settings._restockAlerts) state.settings._restockAlerts = []; state.settings._restockAlerts.push(r.payload); }
+            else if (r.payload && r.payload._type === 'restock_request') { restocks.push({ ...r.payload, _recId: r.id }); }
             else if (r.kind === 'loyalty_reward') {
               const ph = normPhone(r.phone || '');
               if (ph) { if (!rws[ph]) rws[ph] = []; rws[ph].push(r.payload); }
@@ -4077,6 +4092,7 @@
           state.invoices = invs;
           state.expenses = exps;
           state.customers = custs;
+          state.settings._restockAlerts = restocks;
           if (Object.keys(rws).length > 0) state.loyaltyRewards = rws;
         }
         _cloudReady = true;

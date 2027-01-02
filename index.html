@@ -1697,6 +1697,11 @@
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-notify-restock]').forEach(btn => btn.addEventListener('click', async () => {
+        if (typeof requireAuth === 'function' && !_currentUser) {
+          showToast('سجّل دخول عشان يوصلك إشعار أول ما المنتج يتوفر!', 'info');
+          requireAuth(null);
+          return;
+        }
         const pid = btn.dataset.notifyRestock;
         const p = state.products.find(x => x.id === pid);
         if (!p) return;
@@ -1705,21 +1710,21 @@
         const sizes = Array.isArray(p.sizes) ? p.sizes : [];
         const sName = sizes.length > 0 ? sizes[Math.min(sizes.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
         const reqLabel = p.name + (vName ? ` (${vName})` : '') + (sName ? ` [${sName}]` : '');
-        const reqId = 'RST-' + Date.now().toString().slice(-6);
-        const custInfo = (typeof _currentUser !== 'undefined' && _currentUser) ? (_currentUser.email || 'عميل مسجّل') : 'زائر الموقع';
-        const reqObj = { id: reqId, productId: p.id, productName: reqLabel, color: vName, size: sName, customer: custInfo, date: todayStr(), resolved: false };
-        if (typeof _sb !== 'undefined' && _sb) {
-          try {
-            const { data: curSt } = await _sb.from('store_state').select('data').eq('id', 'main').maybeSingle();
-            const curData = (curSt && curSt.data) ? curSt.data : {};
-            const reqs = Array.isArray(curData.restockRequests) ? curData.restockRequests : [];
-            reqs.unshift(reqObj);
-            curData.restockRequests = reqs.slice(0, 100);
-            if (!state.settings.restockRequests) state.settings.restockRequests = [];
-            state.settings.restockRequests.unshift(reqObj);
-            // Save via admin_records if logged in, or local feedback
-            await _sb.from('admin_records').insert({ id: reqId, kind: 'loyalty_reward', user_id: (typeof _currentUser !== 'undefined' && _currentUser) ? _currentUser.id : null, phone: 'RESTOCK', payload: { ...reqObj, _type: 'restock_request' } }).then(() => {});
-          } catch (e) {}
+        const reqId = 'RST-' + Date.now().toString().slice(-6) + Math.floor(10 + Math.random() * 89);
+        const custInfo = (_currentUser && (_currentUser.email || (_currentUser.user_metadata && _currentUser.user_metadata.full_name))) || 'عميل مسجّل';
+        const reqObj = { id: reqId, productId: p.id, productName: reqLabel, color: vName, size: sName, customer: custInfo, date: todayStr(), resolved: false, _type: 'restock_request' };
+        if (_sb && _currentUser) {
+          const { error } = await _sb.from('admin_records').insert({
+            id: reqId,
+            kind: 'loyalty_reward',
+            user_id: _currentUser.id,
+            phone: 'RESTOCK',
+            payload: reqObj
+          });
+          if (error) {
+            showToast('حصل خطأ في إرسال الطلب: ' + (error.message || ''), 'warn');
+            return;
+          }
         }
         showToast(`تم إبلاغ الإدارة بطلبك لـ "${reqLabel}" — وهنبلغك أول ما يتوفر! 🔔`, 'success');
       }));
