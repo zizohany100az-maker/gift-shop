@@ -99,6 +99,14 @@
           <i data-lucide="printer" class="w-3.5 h-3.5"></i> التجهيز
           <span id="badge-prep-desktop" class="hidden bg-[#19A1DC] text-white text-[10px] px-1.5 rounded-full">0</span>
         </button>
+        <button data-tab="packing" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 relative whitespace-nowrap">
+          <i data-lucide="package-check" class="w-3.5 h-3.5"></i> التغليف
+          <span id="badge-pack-desktop" class="hidden bg-indigo-600 text-white text-[10px] px-1.5 rounded-full">0</span>
+        </button>
+        <button data-tab="shipping" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 relative whitespace-nowrap">
+          <i data-lucide="truck" class="w-3.5 h-3.5"></i> الشحن
+          <span id="badge-ship-desktop" class="hidden bg-amber-500 text-white text-[10px] px-1.5 rounded-full">0</span>
+        </button>
         <button data-tab="inventory" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
           <i data-lucide="package" class="w-3.5 h-3.5"></i> الجرد
         </button>
@@ -237,6 +245,28 @@
       </div>
     </section>
 
+    <!-- TAB: PACKING STAGE (إصدار الفاتورة + واتساب + نقل للشحن) -->
+    <section id="tab-packing" class="tab-panel hidden">
+      <div class="mb-4">
+        <h2 class="text-xl font-extrabold text-gray-900 flex items-center gap-2">
+          <i data-lucide="package-check" class="w-5 h-5 text-indigo-600"></i> التغليف وإصدار الفواتير
+        </h2>
+        <p class="text-xs text-gray-500">كل الأوردرات اللي خلص تجهيزها — أصدر الفاتورة وابعتها للعميل، وبعدها انقل الأوردر لمرحلة «الشحن»</p>
+      </div>
+      <div id="packing-orders-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB: SHIPPING STAGE (عرض الفاتورة + واتساب + تم الاستلام + مرتجع) -->
+    <section id="tab-shipping" class="tab-panel hidden">
+      <div class="mb-4">
+        <h2 class="text-xl font-extrabold text-gray-900 flex items-center gap-2">
+          <i data-lucide="truck" class="w-5 h-5 text-amber-600"></i> الشحن والتسليم
+        </h2>
+        <p class="text-xs text-gray-500">تابع الأوردرات اللي طلعت مع الشحن — علّم «تم الاستلام» أو سجّل «مرتجع» لو العميل رفض الاستلام</p>
+      </div>
+      <div id="shipping-orders-list" class="space-y-3"></div>
+    </section>
+
     <!-- TAB 3: ORDERS DASHBOARD -->
     <section id="tab-orders" class="tab-panel hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -259,8 +289,8 @@
       <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4 flex flex-wrap items-center gap-2">
         <input id="orders-search" type="text" placeholder="ابحث باسم العميل أو رقم الأوردر أو الموبايل..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
         <select id="orders-status-filter" class="px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-[#19A1DC]">
+          <option value="مراجعة الفاتورة">مراجعة الفاتورة (جديد)</option>
           <option value="الكل">كل المراحل</option>
-          <option value="مراجعة الفاتورة">مراجعة الفاتورة</option>
           <option value="التجهيز">التجهيز</option>
           <option value="التغليف">التغليف</option>
           <option value="الشحن">الشحن</option>
@@ -685,6 +715,14 @@
     <button data-tab="prep" class="nav-btn-m relative flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
       <i data-lucide="printer" class="w-5 h-5"></i><span>التجهيز</span>
       <span id="badge-prep-mobile" class="hidden absolute top-0 left-0 bg-[#19A1DC] text-white text-[9px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center">0</span>
+    </button>
+    <button data-tab="packing" class="nav-btn-m relative flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
+      <i data-lucide="package-check" class="w-5 h-5"></i><span>التغليف</span>
+      <span id="badge-pack-mobile" class="hidden absolute top-0 left-0 bg-indigo-600 text-white text-[9px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center">0</span>
+    </button>
+    <button data-tab="shipping" class="nav-btn-m relative flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
+      <i data-lucide="truck" class="w-5 h-5"></i><span>الشحن</span>
+      <span id="badge-ship-mobile" class="hidden absolute top-0 left-0 bg-amber-500 text-white text-[9px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center">0</span>
     </button>
     <button data-tab="inventory" class="nav-btn-m flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
       <i data-lucide="package" class="w-5 h-5"></i><span>الجرد</span>
@@ -1662,6 +1700,20 @@
         el.textContent = prepCount;
         el.classList.toggle('hidden', prepCount === 0);
       });
+      const packCount = state.orders.filter(o => o.status === 'التغليف').length;
+      ['badge-pack-desktop', 'badge-pack-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = packCount;
+        el.classList.toggle('hidden', packCount === 0);
+      });
+      const shipCount = state.orders.filter(o => o.status === 'الشحن').length;
+      ['badge-ship-desktop', 'badge-ship-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = shipCount;
+        el.classList.toggle('hidden', shipCount === 0);
+      });
       document.getElementById('cart-count-badge').textContent = cart.reduce((s, i) => s + i.qty, 0);
     }
 
@@ -1882,7 +1934,7 @@
               <div class="flex items-center justify-between gap-2 pt-1 border-t border-gray-200/70">
                 <div class="flex items-center gap-1 bg-white border border-gray-200 rounded-xl p-0.5">
                   <button data-sqty-dec="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">-</button>
-                  <input data-sqty-inp="${p.id}" type="number" min="1" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
+                  <input data-sqty-inp="${p.id}" type="number" min="${minOrdQ}" max="${Math.max(1, availQty)}" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
                   <button data-sqty-inc="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">+</button>
                 </div>
                 ${outOfStock
@@ -1911,13 +1963,35 @@
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inc]').forEach(btn => btn.addEventListener('click', () => {
-        storeQty[btn.dataset.sqtyInc] = (Number(storeQty[btn.dataset.sqtyInc]) || 1) + 1;
+        const pid = btn.dataset.sqtyInc;
+        const prod = state.products.find(x => x.id === pid);
+        const vars = prod && Array.isArray(prod.variants) ? prod.variants : [];
+        const sizes = prod && Array.isArray(prod.sizes) ? prod.sizes : [];
+        const av = vars.length > 0
+          ? Number(vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].qty)
+          : (sizes.length > 0 ? Number(sizes[Math.min(sizes.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].qty) : Number(prod ? prod.qty : 0));
+        const cur = Number(storeQty[pid]) || getMinOrderQty(prod);
+        if (cur >= av) {
+          showToast(`⚠️ المتاح حالياً من المنتج ده ${av} قطعة فقط!`, 'warn');
+          return;
+        }
+        storeQty[pid] = cur + 1;
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inp]').forEach(inp => inp.addEventListener('change', () => {
         const _pInp = state.products.find(x => x.id === inp.dataset.sqtyInp);
         const _minInp = getMinOrderQty(_pInp);
-        storeQty[inp.dataset.sqtyInp] = Math.max(_minInp, Number(inp.value) || _minInp);
+        const _vs = _pInp && Array.isArray(_pInp.variants) ? _pInp.variants : [];
+        const _szs = _pInp && Array.isArray(_pInp.sizes) ? _pInp.sizes : [];
+        const _avInp = _vs.length > 0
+          ? Number(_vs[Math.min(_vs.length - 1, storeColorIdx[inp.dataset.sqtyInp] || 0)].qty)
+          : (_szs.length > 0 ? Number(_szs[Math.min(_szs.length - 1, (window._storeSizeIdx && window._storeSizeIdx[inp.dataset.sqtyInp]) || 0)].qty) : Number(_pInp ? _pInp.qty : 0));
+        let _nv = Math.max(_minInp, Number(inp.value) || _minInp);
+        if (_avInp > 0 && _nv > _avInp) {
+          _nv = _avInp;
+          showToast(`⚠️ المتاح حالياً من المنتج ده ${_avInp} قطعة فقط!`, 'warn');
+        }
+        storeQty[inp.dataset.sqtyInp] = _nv;
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-img-prev]').forEach(btn => btn.addEventListener('click', e => {
@@ -1985,7 +2059,15 @@
         const chosenSize = sizesArr2.length > 0 ? sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
         const variantLabel = [chosenColor, chosenSize].filter(Boolean).join(' - ');
         const addQ = Math.max(1, Number(storeQty[pid]) || 1);
+        const _avAdd = vars.length > 0
+          ? Number(vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].qty)
+          : (sizesArr2.length > 0 ? Number(sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].qty) : Number(p.qty));
         const existing = cart.find(c => c.productId === pid && (c.color || '') === variantLabel);
+        const alreadyInCart = existing ? Number(existing.qty) : 0;
+        if (alreadyInCart + addQ > _avAdd) {
+          showToast(`⚠️ المتاح في المخزون ${_avAdd} قطعة فقط (ومعاك ${alreadyInCart} في السلة)!`, 'warn');
+          return;
+        }
         if (existing) existing.qty += addQ;
         else cart.push({ productId: pid, qty: addQ, color: variantLabel, sizeName: chosenSize });
         const totalForProd = cart.filter(c => c.productId === pid).reduce((s, c) => s + c.qty, 0);
@@ -2054,7 +2136,23 @@
         updateOrderBadges(); renderCartModal();
       }));
       container.querySelectorAll('[data-cart-inc]').forEach(b => b.addEventListener('click', () => {
-        cart[Number(b.dataset.cartInc)].qty++; updateOrderBadges(); renderCartModal();
+        const ci = cart[Number(b.dataset.cartInc)];
+        const p = state.products.find(x => x.id === ci.productId);
+        if (p) {
+          let av = Number(p.qty);
+          if (ci.color && Array.isArray(p.variants) && p.variants.length > 0) {
+            const v = p.variants.find(x => ci.color === x.name || ci.color.startsWith(x.name + ' -'));
+            if (v) av = Number(v.qty);
+          } else if (ci.sizeName && Array.isArray(p.sizes) && p.sizes.length > 0) {
+            const sz = p.sizes.find(x => x.name === ci.sizeName);
+            if (sz) av = Number(sz.qty);
+          }
+          if (ci.qty >= av) {
+            showToast(`⚠️ المتاح حالياً من المنتج ده ${av} قطعة فقط!`, 'warn');
+            return;
+          }
+        }
+        ci.qty++; updateOrderBadges(); renderCartModal();
       }));
       container.querySelectorAll('[data-cart-del]').forEach(b => b.addEventListener('click', () => {
         cart.splice(Number(b.dataset.cartDel), 1); updateOrderBadges(); renderCartModal();
@@ -2185,8 +2283,8 @@
                   const active = idx === curIdx;
                   return `
                     <div class="flex flex-col items-center text-center gap-1">
-                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${active ? 'bg-[#E90A75] text-white ring-4 ring-[#E90A75]/20' : done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}">
-                        ${done && !active ? '✓' : idx + 1}
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${(active && o.status === 'تم الاستلام') ? 'bg-emerald-500 text-white ring-4 ring-emerald-500/20' : active ? 'bg-[#E90A75] text-white ring-4 ring-[#E90A75]/20' : done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}">
+                        ${(done && !active) || (active && o.status === 'تم الاستلام') ? '✓' : idx + 1}
                       </div>
                       <span class="text-[10px] leading-tight ${done ? 'font-extrabold text-gray-900' : 'text-gray-400'}">${st}</span>
                     </div>
@@ -2438,6 +2536,137 @@
       }));
     }
 
+    // 2.6 PACKING STAGE
+    function renderPacking() {
+      const packOrders = state.orders.filter(o => o.status === 'التغليف');
+      const box = document.getElementById('packing-orders-list');
+      if (!box) return;
+      if (packOrders.length === 0) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 text-sm">مفيش أوردرات في مرحلة «التغليف» حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = packOrders.map(o => `
+        <div class="bg-white rounded-2xl border border-indigo-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-[#19A1DC] text-sm">${o.id}</span>
+                <span class="font-extrabold text-gray-900 text-sm">${o.customerName}</span>
+                ${o.invoiceIssued ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">✓ فاتورة: ${o.invoiceId}</span>` : ''}
+              </div>
+              <div class="text-[11px] text-gray-500 mt-0.5">${o.createdAt} • ${o.phone || ''} • ${o.gov || ''} ${o.address || ''}</div>
+            </div>
+            <span class="font-extrabold text-gray-900 text-sm">${formatMoney(o.total)}</span>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-2.5 text-xs space-y-1">
+            ${(o.items || []).map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span class="font-bold">${formatMoney(i.unitPrice * i.qty)}</span></div>`).join('')}
+            ${o.notes ? `<div class="text-gray-500 pt-1 border-t border-gray-200">ملاحظة: ${o.notes}</div>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            ${o.invoiceIssued && o.invoiceId
+              ? `<button type="button" data-pack-view-inv="${o.invoiceId}" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> عرض الفاتورة</button>`
+              : `<button type="button" data-pack-to-pos="${o.id}" class="px-3 py-2 rounded-xl gold-gradient text-gray-900 text-xs font-extrabold flex items-center gap-1"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> إصدار الفاتورة</button>`}
+            ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب</a>` : ''}
+            <button type="button" data-pack-to-ship="${o.id}" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold flex items-center gap-1.5 hover:bg-indigo-700">
+              <i data-lucide="truck" class="w-4 h-4"></i> تم التغليف ← نقل إلى «الشحن»
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-pack-to-pos]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(x => x.id === btn.dataset.packToPos);
+        if (!ord) return;
+        activePosOrderId = ord.id;
+        document.getElementById('pos-customer-name').value = ord.customerName;
+        document.getElementById('pos-customer-phone').value = ord.phone || '';
+        document.getElementById('pos-payment').value = ord.payment;
+        document.getElementById('pos-shipping').value = ord.shippingFee || 0;
+        document.getElementById('pos-notes').value = ord.notes || `مرتبط بالأوردر ${ord.id}`;
+        posItems = (ord.items || []).map(i => ({ ...i, originalPrice: i.originalPrice !== undefined ? i.originalPrice : i.unitPrice }));
+        switchTab('pos');
+      }));
+      box.querySelectorAll('[data-pack-view-inv]').forEach(btn => btn.addEventListener('click', () => {
+        const inv = state.invoices.find(x => x.id === btn.dataset.packViewInv);
+        if (inv) showInvoiceModal(inv);
+        else showToast('الفاتورة غير موجودة في الأرشيف', 'warn');
+      }));
+      box.querySelectorAll('[data-pack-to-ship]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(x => x.id === btn.dataset.packToShip);
+        if (!ord) return;
+        ord.status = 'الشحن';
+        saveState(); updateOrderBadges(); renderPacking();
+        if (window.lucide) lucide.createIcons();
+        showToast(`تم نقل ${ord.id} إلى مرحلة «الشحن» وتحديث صفحة العميل ✓`, 'success');
+      }));
+    }
+
+    // 2.7 SHIPPING STAGE
+    function renderShipping() {
+      const shipOrders = state.orders.filter(o => o.status === 'الشحن');
+      const box = document.getElementById('shipping-orders-list');
+      if (!box) return;
+      if (shipOrders.length === 0) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 text-sm">مفيش أوردرات في مرحلة «الشحن» حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = shipOrders.map(o => `
+        <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-[#19A1DC] text-sm">${o.id}</span>
+                <span class="font-extrabold text-gray-900 text-sm">${o.customerName}</span>
+                ${o.invoiceId ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">فاتورة: ${o.invoiceId}</span>` : ''}
+              </div>
+              <div class="text-[11px] text-gray-500 mt-0.5">${o.createdAt} • ${o.phone || ''} • ${o.gov || ''} ${o.address || ''}</div>
+            </div>
+            <span class="font-extrabold text-gray-900 text-sm">${formatMoney(o.total)}</span>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-2.5 text-xs space-y-1">
+            ${(o.items || []).map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span class="font-bold">${formatMoney(i.unitPrice * i.qty)}</span></div>`).join('')}
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            ${o.invoiceId ? `<button type="button" data-ship-view-inv="${o.invoiceId}" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> عرض الفاتورة</button>` : ''}
+            ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب</a>` : ''}
+            <button type="button" data-ship-return="${o.id}" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-extrabold flex items-center gap-1 hover:bg-red-100">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> مرتجع
+            </button>
+            <button type="button" data-ship-delivered="${o.id}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 hover:bg-emerald-700">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> تم الاستلام
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-ship-view-inv]').forEach(btn => btn.addEventListener('click', () => {
+        const inv = state.invoices.find(x => x.id === btn.dataset.shipViewInv);
+        if (inv) showInvoiceModal(inv);
+        else showToast('الفاتورة غير موجودة في الأرشيف', 'warn');
+      }));
+      box.querySelectorAll('[data-ship-return]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(x => x.id === btn.dataset.shipReturn);
+        if (!ord) return;
+        if (ord.invoiceIssued && ord.invoiceId) {
+          openReturnInvoiceModal(ord.invoiceId);
+          return;
+        }
+        pendingReturnOrderId = ord.id;
+        document.getElementById('ret-order-desc').textContent = `الأوردر ${ord.id} (${ord.customerName}) بإجمالي ${formatMoney(ord.total)}.`;
+        document.getElementById('ret-loss-amount').value = ord.shippingFee || 0;
+        document.getElementById('ret-reason').value = '';
+        openModal('modal-return-order');
+      }));
+      box.querySelectorAll('[data-ship-delivered]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(x => x.id === btn.dataset.shipDelivered);
+        if (!ord) return;
+        ord.status = 'تم الاستلام';
+        saveState(); updateOrderBadges(); renderShipping();
+        if (window.lucide) lucide.createIcons();
+        showToast(`تم تسليم الأوردر ${ord.id} بنجاح ✓`, 'success');
+      }));
+    }
+
     // 3. ORDERS DASHBOARD
     function renderOrders() {
       const kpi = document.getElementById('orders-kpi');
@@ -2501,9 +2730,7 @@
               <button data-toggle-transfer="${o.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${o.transferConfirmed ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-gray-200 text-gray-600'}">
                 ${o.transferConfirmed ? '✓ تم تأكيد التحويل' : 'تأكيد استلام التحويل'}
               </button>
-              <button data-order-to-pos="${o.id}" class="px-3 py-1.5 rounded-xl gold-gradient text-gray-900 text-xs font-extrabold flex items-center gap-1">
-                <i data-lucide="receipt" class="w-3.5 h-3.5"></i> ${o.invoiceIssued ? 'عرض/إعادة إصدار' : 'إصدار فاتورة كاشير'}
-              </button>
+
               <a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1">
                 <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
               </a>
@@ -3439,6 +3666,8 @@
       if (currentTab === 'store') renderStore();
       if (currentTab === 'track') renderTrackPage();
       if (currentTab === 'prep') renderPrepQueue();
+      if (currentTab === 'packing') renderPacking();
+      if (currentTab === 'shipping') renderShipping();
       if (currentTab === 'orders') renderOrders();
       if (currentTab === 'inventory') renderInventory();
       if (currentTab === 'pos') renderPOS();

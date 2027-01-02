@@ -1626,7 +1626,7 @@
               <div class="flex items-center justify-between gap-2 pt-1 border-t border-gray-200/70">
                 <div class="flex items-center gap-1 bg-white border border-gray-200 rounded-xl p-0.5">
                   <button data-sqty-dec="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">-</button>
-                  <input data-sqty-inp="${p.id}" type="number" min="1" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
+                  <input data-sqty-inp="${p.id}" type="number" min="${minOrdQ}" max="${Math.max(1, availQty)}" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
                   <button data-sqty-inc="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">+</button>
                 </div>
                 ${outOfStock
@@ -1655,13 +1655,35 @@
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inc]').forEach(btn => btn.addEventListener('click', () => {
-        storeQty[btn.dataset.sqtyInc] = (Number(storeQty[btn.dataset.sqtyInc]) || 1) + 1;
+        const pid = btn.dataset.sqtyInc;
+        const prod = state.products.find(x => x.id === pid);
+        const vars = prod && Array.isArray(prod.variants) ? prod.variants : [];
+        const sizes = prod && Array.isArray(prod.sizes) ? prod.sizes : [];
+        const av = vars.length > 0
+          ? Number(vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].qty)
+          : (sizes.length > 0 ? Number(sizes[Math.min(sizes.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].qty) : Number(prod ? prod.qty : 0));
+        const cur = Number(storeQty[pid]) || getMinOrderQty(prod);
+        if (cur >= av) {
+          showToast(`⚠️ المتاح حالياً من المنتج ده ${av} قطعة فقط!`, 'warn');
+          return;
+        }
+        storeQty[pid] = cur + 1;
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inp]').forEach(inp => inp.addEventListener('change', () => {
         const _pInp = state.products.find(x => x.id === inp.dataset.sqtyInp);
         const _minInp = getMinOrderQty(_pInp);
-        storeQty[inp.dataset.sqtyInp] = Math.max(_minInp, Number(inp.value) || _minInp);
+        const _vs = _pInp && Array.isArray(_pInp.variants) ? _pInp.variants : [];
+        const _szs = _pInp && Array.isArray(_pInp.sizes) ? _pInp.sizes : [];
+        const _avInp = _vs.length > 0
+          ? Number(_vs[Math.min(_vs.length - 1, storeColorIdx[inp.dataset.sqtyInp] || 0)].qty)
+          : (_szs.length > 0 ? Number(_szs[Math.min(_szs.length - 1, (window._storeSizeIdx && window._storeSizeIdx[inp.dataset.sqtyInp]) || 0)].qty) : Number(_pInp ? _pInp.qty : 0));
+        let _nv = Math.max(_minInp, Number(inp.value) || _minInp);
+        if (_avInp > 0 && _nv > _avInp) {
+          _nv = _avInp;
+          showToast(`⚠️ المتاح حالياً من المنتج ده ${_avInp} قطعة فقط!`, 'warn');
+        }
+        storeQty[inp.dataset.sqtyInp] = _nv;
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-img-prev]').forEach(btn => btn.addEventListener('click', e => {
@@ -1734,7 +1756,15 @@
         const chosenSize = sizesArr2.length > 0 ? sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
         const variantLabel = [chosenColor, chosenSize].filter(Boolean).join(' - ');
         const addQ = Math.max(1, Number(storeQty[pid]) || 1);
+        const _avAdd = vars.length > 0
+          ? Number(vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].qty)
+          : (sizesArr2.length > 0 ? Number(sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].qty) : Number(p.qty));
         const existing = cart.find(c => c.productId === pid && (c.color || '') === variantLabel);
+        const alreadyInCart = existing ? Number(existing.qty) : 0;
+        if (alreadyInCart + addQ > _avAdd) {
+          showToast(`⚠️ المتاح في المخزون ${_avAdd} قطعة فقط (ومعاك ${alreadyInCart} في السلة)!`, 'warn');
+          return;
+        }
         if (existing) existing.qty += addQ;
         else cart.push({ productId: pid, qty: addQ, color: variantLabel, sizeName: chosenSize });
         const totalForProd = cart.filter(c => c.productId === pid).reduce((s, c) => s + c.qty, 0);
@@ -1803,7 +1833,23 @@
         updateOrderBadges(); renderCartModal();
       }));
       container.querySelectorAll('[data-cart-inc]').forEach(b => b.addEventListener('click', () => {
-        cart[Number(b.dataset.cartInc)].qty++; updateOrderBadges(); renderCartModal();
+        const ci = cart[Number(b.dataset.cartInc)];
+        const p = state.products.find(x => x.id === ci.productId);
+        if (p) {
+          let av = Number(p.qty);
+          if (ci.color && Array.isArray(p.variants) && p.variants.length > 0) {
+            const v = p.variants.find(x => ci.color === x.name || ci.color.startsWith(x.name + ' -'));
+            if (v) av = Number(v.qty);
+          } else if (ci.sizeName && Array.isArray(p.sizes) && p.sizes.length > 0) {
+            const sz = p.sizes.find(x => x.name === ci.sizeName);
+            if (sz) av = Number(sz.qty);
+          }
+          if (ci.qty >= av) {
+            showToast(`⚠️ المتاح حالياً من المنتج ده ${av} قطعة فقط!`, 'warn');
+            return;
+          }
+        }
+        ci.qty++; updateOrderBadges(); renderCartModal();
       }));
       container.querySelectorAll('[data-cart-del]').forEach(b => b.addEventListener('click', () => {
         cart.splice(Number(b.dataset.cartDel), 1); updateOrderBadges(); renderCartModal();
@@ -1934,8 +1980,8 @@
                   const active = idx === curIdx;
                   return `
                     <div class="flex flex-col items-center text-center gap-1">
-                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${active ? 'bg-[#E90A75] text-white ring-4 ring-[#E90A75]/20' : done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}">
-                        ${done && !active ? '✓' : idx + 1}
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${(active && o.status === 'تم الاستلام') ? 'bg-emerald-500 text-white ring-4 ring-emerald-500/20' : active ? 'bg-[#E90A75] text-white ring-4 ring-[#E90A75]/20' : done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}">
+                        ${(done && !active) || (active && o.status === 'تم الاستلام') ? '✓' : idx + 1}
                       </div>
                       <span class="text-[10px] leading-tight ${done ? 'font-extrabold text-gray-900' : 'text-gray-400'}">${st}</span>
                     </div>
