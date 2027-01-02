@@ -1543,7 +1543,6 @@
         const _minQ0 = getMinOrderQty(p);
         if (!storeQty[p.id]) storeQty[p.id] = storeMode === 'wholesale' ? Math.max(minW, _minQ0) : _minQ0;
         const selectedQty = Math.max(_minQ0, Number(storeQty[p.id]) || _minQ0);
-        const eff = getEffectivePrice(p, selectedQty, activeSize);
         syncProductTotalQty(p);
         const vars = Array.isArray(p.variants) ? p.variants : [];
         const sizesArr = Array.isArray(p.sizes) ? p.sizes : [];
@@ -1551,6 +1550,7 @@
         const activeVar = activeVIdx >= 0 ? vars[activeVIdx] : null;
         const activeSIdx = sizesArr.length > 0 ? Math.min(sizesArr.length - 1, (window._storeSizeIdx && window._storeSizeIdx[p.id]) || 0) : -1;
         const activeSize = activeSIdx >= 0 ? sizesArr[activeSIdx] : null;
+        const eff = getEffectivePrice(p, selectedQty, activeSize);
         const availQty = activeVar ? Number(activeVar.qty) : (activeSize ? Number(activeSize.qty) : Number(p.qty));
         const minOrdQ = getMinOrderQty(p);
         const outOfStock = availQty <= 0;
