@@ -82,7 +82,11 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
-                <button id="btn-customer-auth" class="px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1">
+                        <button id="btn-open-notifs" type="button" title="الإشعارات" class="relative p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="notif-badge" class="hidden absolute -top-1 -left-1 bg-[#E90A75] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-bold">0</span>
+        </button>
+        <button id="btn-customer-auth" class="px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1">
           <i data-lucide="user" class="w-4 h-4"></i>
           <span id="customer-auth-label" class="hidden sm:inline">دخول</span>
         </button>
@@ -1000,6 +1004,18 @@
     </div>
   </div>
 
+
+  <!-- MODAL: Store Notifications (New Products & Back-in-Stock) -->
+  <div id="modal-notifs" class="fixed inset-0 bg-black/50 z-[90] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+        <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-1.5"><i data-lucide="bell" class="w-5 h-5 text-[#E90A75]"></i> إشعارات Gift Shop</h3>
+        <button data-close="modal-notifs" class="p-1.5 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="notifs-list" class="space-y-2"></div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gift_shop_sublimation_v3';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
@@ -1034,6 +1050,8 @@
           'الصعيد والبحر الأحمر': 95
         },
         categories: ['مجّات', 'هدايا', 'إكسسوارات'],
+        notifications: [],
+        restockRequests: [],
         loyaltyEnabled: true,
         loyaltyMinOrder: 200,
         globalDiscountEnabled: false,
@@ -1207,6 +1225,21 @@
 
     function normPhone(p) { return (p || '').replace(/[^0-9]/g, '').slice(-11); }
 
+    function getMinOrderQty(p) {
+      const m = Number(p && p.minOrderQty);
+      return (m && m > 0) ? Math.floor(m) : 1;
+    }
+
+    function syncProductTotalQty(p) {
+      if (!p) return 0;
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        p.qty = p.variants.reduce((sum, v) => sum + Math.max(0, Number(v.qty) || 0), 0);
+      } else if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        p.qty = p.sizes.reduce((sum, sz) => sum + Math.max(0, Number(sz.qty) || 0), 0);
+      }
+      return Number(p.qty) || 0;
+    }
+
     function getMinWholesaleQty(p) {
       if (p.minWholesaleQty && Number(p.minWholesaleQty) > 0) return Number(p.minWholesaleQty);
       const name = (p.name || '');
@@ -1255,11 +1288,13 @@
       return getOrderNetTotal(ord) >= threshold;
     }
 
-    function getEffectivePrice(p, qty) {
+    function getEffectivePrice(p, qty, sizeObj = null) {
       const q = Math.max(1, Number(qty) || 1);
       const minW = getMinWholesaleQty(p);
       const isWholesale = q >= minW;
-      const basePrice = isWholesale ? Number(p.wholesale) : Number(p.retail);
+      const szRetail = sizeObj && Number(sizeObj.retail) > 0 ? Number(sizeObj.retail) : Number(p.retail);
+      const szWholesale = sizeObj && Number(sizeObj.wholesale) > 0 ? Number(sizeObj.wholesale) : Number(p.wholesale);
+      const basePrice = isWholesale ? szWholesale : szRetail;
       let finalPrice = basePrice;
       let promoLabel = null;
 
@@ -1298,7 +1333,8 @@
             if (!Array.isArray(parsed.settings.eventWheelPrizes) || parsed.settings.eventWheelPrizes.length < 2) parsed.settings.eventWheelPrizes = [...defaultState.settings.eventWheelPrizes];
             if (!Array.isArray(parsed.expenses)) parsed.expenses = [];
             if (!parsed.loyaltyRewards) parsed.loyaltyRewards = {};
-            parsed.products = parsed.products.map(p => ({ ...p, minWholesaleQty: getMinWholesaleQty(p), images: Array.isArray(p.images) ? p.images : [], variants: Array.isArray(p.variants) ? p.variants : [] }));
+            parsed.products = parsed.products.map(p => ({ ...p, minWholesaleQty: getMinWholesaleQty(p), images: Array.isArray(p.images) ? p.images : [], minOrderQty: getMinOrderQty(p), sizes: Array.isArray(p.sizes) ? p.sizes : [], variants: Array.isArray(p.variants) ? p.variants : [] }));
+            parsed.products.forEach(syncProductTotalQty);
             return parsed;
           }
         }
@@ -1504,13 +1540,19 @@
       grid.innerHTML = items.map(p => {
         const meta = getCatIcon(p.category);
         const minW = getMinWholesaleQty(p);
-        if (!storeQty[p.id]) storeQty[p.id] = storeMode === 'wholesale' ? minW : 1;
-        const selectedQty = Math.max(1, Number(storeQty[p.id]) || 1);
-        const eff = getEffectivePrice(p, selectedQty);
+        const _minQ0 = getMinOrderQty(p);
+        if (!storeQty[p.id]) storeQty[p.id] = storeMode === 'wholesale' ? Math.max(minW, _minQ0) : _minQ0;
+        const selectedQty = Math.max(_minQ0, Number(storeQty[p.id]) || _minQ0);
+        const eff = getEffectivePrice(p, selectedQty, activeSize);
+        syncProductTotalQty(p);
         const vars = Array.isArray(p.variants) ? p.variants : [];
+        const sizesArr = Array.isArray(p.sizes) ? p.sizes : [];
         const activeVIdx = vars.length > 0 ? Math.min(vars.length - 1, storeColorIdx[p.id] || 0) : -1;
         const activeVar = activeVIdx >= 0 ? vars[activeVIdx] : null;
-        const availQty = activeVar ? Number(activeVar.qty) : Number(p.qty);
+        const activeSIdx = sizesArr.length > 0 ? Math.min(sizesArr.length - 1, (window._storeSizeIdx && window._storeSizeIdx[p.id]) || 0) : -1;
+        const activeSize = activeSIdx >= 0 ? sizesArr[activeSIdx] : null;
+        const availQty = activeVar ? Number(activeVar.qty) : (activeSize ? Number(activeSize.qty) : Number(p.qty));
+        const minOrdQ = getMinOrderQty(p);
         const outOfStock = availQty <= 0;
         const low = availQty > 0 && availQty <= (activeVar ? 2 : p.minQty);
         const imgs = Array.isArray(p.images) ? p.images : [];
@@ -1559,6 +1601,17 @@
                   </div>
                 </div>
               ` : ''}
+              ${sizesArr.length > 0 ? `
+                <div class="mt-2 space-y-1">
+                  <div class="text-[11px] font-bold text-gray-700">المقاس: <span class="text-[#19A1DC]">${activeSize.name}</span>${!activeVar ? ` — <span class="${Number(activeSize.qty) <= 0 ? 'text-red-600' : 'text-emerald-700'}">${Number(activeSize.qty) <= 0 ? 'غير متاح' : `متاح (${activeSize.qty})`}</span>` : ''}</div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${sizesArr.map((sz, si) => `
+                      <button type="button" data-pick-size="${p.id}|${si}" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border transition ${si === activeSIdx ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'} ${Number(sz.qty) <= 0 && !activeVar ? 'opacity-40 line-through' : ''}">${sz.name}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${minOrdQ > 1 ? `<div class="mt-1.5 inline-block px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">أقل عدد للطلب: ${minOrdQ} قطع</div>` : ''}
             </div>
             <div class="bg-gray-50 rounded-xl p-2.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -1568,7 +1621,7 @@
                     ${eff.hasDiscount ? `<span class="text-xs text-gray-400 line-through font-bold">بدل ${formatMoney(eff.originalPrice)}</span><span class="px-1.5 py-0.5 rounded bg-[#E90A75] text-white text-[9px] font-extrabold">${eff.promoLabel}</span>` : ''}
                   </div>
                   <div class="text-[11px] font-bold ${eff.isWholesale ? 'text-emerald-700' : 'text-gray-500'}">
-                    ${eff.isWholesale ? `✓ محسوب بسعر الجملة (≥ ${minW})` : `قطاعي • الجملة ${formatMoney(p.wholesale)} من ${minW} قطعة`}
+                    ${eff.isWholesale ? `✓ محسوب بسعر الجملة (≥ ${minW})` : `قطاعي • الجملة ${formatMoney((activeSize && Number(activeSize.wholesale) > 0) ? activeSize.wholesale : p.wholesale)} من ${minW} قطعة`}
                   </div>
                 </div>
                 <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${eff.isWholesale ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'}">${eff.isWholesale ? 'جملة' : 'قطاعي'}</span>
@@ -1579,9 +1632,13 @@
                   <input data-sqty-inp="${p.id}" type="number" min="1" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
                   <button data-sqty-inc="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">+</button>
                 </div>
-                <button data-add-cart="${p.id}" ${outOfStock ? 'disabled' : ''} class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 ${outOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'btn-cyan'}">
-                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> أضف (${formatMoney(eff.price * selectedQty)})
-                </button>
+                ${outOfStock
+                  ? `<button type="button" data-notify-restock="${p.id}" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#E90A75]/10 text-[#E90A75] border border-[#E90A75]/30 hover:bg-[#E90A75]/20 transition flex items-center justify-center gap-1">
+                      <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> بلّغني لما يتوفر
+                    </button>`
+                  : `<button data-add-cart="${p.id}" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 btn-cyan">
+                      <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> أضف (${formatMoney(eff.price * selectedQty)})
+                    </button>`}
               </div>
             </div>
           </div>
@@ -1589,7 +1646,15 @@
       }).join('');
 
       grid.querySelectorAll('[data-sqty-dec]').forEach(btn => btn.addEventListener('click', () => {
-        storeQty[btn.dataset.sqtyDec] = Math.max(1, (Number(storeQty[btn.dataset.sqtyDec]) || 1) - 1);
+        const pid = btn.dataset.sqtyDec;
+        const prod = state.products.find(x => x.id === pid);
+        const minQ = getMinOrderQty(prod);
+        const curQ = Number(storeQty[pid]) || minQ;
+        if (curQ <= minQ) {
+          if (minQ > 1) showToast(`أقل عدد للطلب من المنتج ده هو ${minQ} قطع`, 'warn');
+          return;
+        }
+        storeQty[pid] = Math.max(minQ, curQ - 1);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inc]').forEach(btn => btn.addEventListener('click', () => {
@@ -1597,7 +1662,9 @@
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inp]').forEach(inp => inp.addEventListener('change', () => {
-        storeQty[inp.dataset.sqtyInp] = Math.max(1, Number(inp.value) || 1);
+        const _pInp = state.products.find(x => x.id === inp.dataset.sqtyInp);
+        const _minInp = getMinOrderQty(_pInp);
+        storeQty[inp.dataset.sqtyInp] = Math.max(_minInp, Number(inp.value) || _minInp);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-img-prev]').forEach(btn => btn.addEventListener('click', e => {
@@ -1623,15 +1690,51 @@
         storeColorIdx[pid] = Number(vi);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
+      grid.querySelectorAll('[data-pick-size]').forEach(btn => btn.addEventListener('click', () => {
+        const [pid, si] = btn.dataset.pickSize.split('|');
+        if (!window._storeSizeIdx) window._storeSizeIdx = {};
+        window._storeSizeIdx[pid] = Number(si);
+        renderStore(); if (window.lucide) lucide.createIcons();
+      }));
+      grid.querySelectorAll('[data-notify-restock]').forEach(btn => btn.addEventListener('click', async () => {
+        const pid = btn.dataset.notifyRestock;
+        const p = state.products.find(x => x.id === pid);
+        if (!p) return;
+        const vars = Array.isArray(p.variants) ? p.variants : [];
+        const vName = vars.length > 0 ? vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].name : '';
+        const sizes = Array.isArray(p.sizes) ? p.sizes : [];
+        const sName = sizes.length > 0 ? sizes[Math.min(sizes.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
+        const reqLabel = p.name + (vName ? ` (${vName})` : '') + (sName ? ` [${sName}]` : '');
+        const reqId = 'RST-' + Date.now().toString().slice(-6);
+        const custInfo = (typeof _currentUser !== 'undefined' && _currentUser) ? (_currentUser.email || 'عميل مسجّل') : 'زائر الموقع';
+        const reqObj = { id: reqId, productId: p.id, productName: reqLabel, color: vName, size: sName, customer: custInfo, date: todayStr(), resolved: false };
+        if (typeof _sb !== 'undefined' && _sb) {
+          try {
+            const { data: curSt } = await _sb.from('store_state').select('data').eq('id', 'main').maybeSingle();
+            const curData = (curSt && curSt.data) ? curSt.data : {};
+            const reqs = Array.isArray(curData.restockRequests) ? curData.restockRequests : [];
+            reqs.unshift(reqObj);
+            curData.restockRequests = reqs.slice(0, 100);
+            if (!state.settings.restockRequests) state.settings.restockRequests = [];
+            state.settings.restockRequests.unshift(reqObj);
+            // Save via admin_records if logged in, or local feedback
+            await _sb.from('admin_records').insert({ id: reqId, kind: 'loyalty_reward', user_id: (typeof _currentUser !== 'undefined' && _currentUser) ? _currentUser.id : null, phone: 'RESTOCK', payload: { ...reqObj, _type: 'restock_request' } }).then(() => {});
+          } catch (e) {}
+        }
+        showToast(`تم إبلاغ الإدارة بطلبك لـ "${reqLabel}" — وهنبلغك أول ما يتوفر! 🔔`, 'success');
+      }));
       grid.querySelectorAll('[data-add-cart]').forEach(btn => btn.addEventListener('click', () => {
         const pid = btn.dataset.addCart;
         const p = state.products.find(x => x.id === pid);
         const vars = p && Array.isArray(p.variants) ? p.variants : [];
         const chosenColor = vars.length > 0 ? vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].name : '';
+        const sizesArr2 = p && Array.isArray(p.sizes) ? p.sizes : [];
+        const chosenSize = sizesArr2.length > 0 ? sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
+        const variantLabel = [chosenColor, chosenSize].filter(Boolean).join(' - ');
         const addQ = Math.max(1, Number(storeQty[pid]) || 1);
-        const existing = cart.find(c => c.productId === pid && (c.color || '') === chosenColor);
+        const existing = cart.find(c => c.productId === pid && (c.color || '') === variantLabel);
         if (existing) existing.qty += addQ;
-        else cart.push({ productId: pid, qty: addQ, color: chosenColor });
+        else cart.push({ productId: pid, qty: addQ, color: variantLabel, sizeName: chosenSize });
         const totalForProd = cart.filter(c => c.productId === pid).reduce((s, c) => s + c.qty, 0);
         const eff = getEffectivePrice(p, totalForProd);
         updateOrderBadges();
@@ -1665,7 +1768,8 @@
       container.innerHTML = cart.map((ci, idx) => {
         const p = state.products.find(x => x.id === ci.productId);
         if (!p) return '';
-        const eff = getEffectivePrice(p, ci.qty);
+        const _szObj = (ci.sizeName && Array.isArray(p.sizes)) ? p.sizes.find(x => x.name === ci.sizeName) : null;
+        const eff = getEffectivePrice(p, ci.qty, _szObj);
         const line = eff.price * ci.qty;
         subtotal += line;
         return `
@@ -2709,7 +2813,42 @@
       }));
     }
 
+
+    function updateNotifBadge() {
+      const list = (state.settings && Array.isArray(state.settings.notifications)) ? state.settings.notifications : [];
+      const b = document.getElementById('notif-badge');
+      if (!b) return;
+      let seen = 0;
+      try { seen = Number(localStorage.getItem('gs_notif_seen_count') || 0); } catch (e) {}
+      const unread = Math.max(0, list.length - seen);
+      b.textContent = unread;
+      b.classList.toggle('hidden', unread === 0);
+    }
+
+    document.getElementById('btn-open-notifs')?.addEventListener('click', () => {
+      const list = (state.settings && Array.isArray(state.settings.notifications)) ? state.settings.notifications : [];
+      const box = document.getElementById('notifs-list');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">لا توجد إشعارات جديدة حالياً.</div>`;
+      } else {
+        box.innerHTML = list.map(n => `
+          <div class="p-3 rounded-xl border ${n.type === 'restock' ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200'} space-y-0.5">
+            <div class="flex items-center justify-between text-xs font-extrabold ${n.type === 'restock' ? 'text-emerald-800' : 'text-[#0E6A94]'}">
+              <span>${n.type === 'restock' ? '🎉 ' : '✨ '}${n.title}</span>
+              <span class="text-[10px] font-normal text-gray-500">${n.date || ''}</span>
+            </div>
+            <div class="text-xs text-gray-700 font-semibold">${n.text}</div>
+          </div>
+        `).join('');
+      }
+      try { localStorage.setItem('gs_notif_seen_count', String(list.length)); } catch (e) {}
+      updateNotifBadge();
+      openModal('modal-notifs');
+      if (window.lucide) lucide.createIcons();
+    });
+
     function renderAll() {
+      updateNotifBadge();
       updateOrderBadges();
       renderCategoryControls();
       renderFooter();
@@ -2766,8 +2905,9 @@
 
       const items = cart.map(ci => {
         const p = state.products.find(x => x.id === ci.productId);
-        const eff = getEffectivePrice(p, ci.qty);
-        return { productId: p.id, name: ci.color ? `${p.name} (${ci.color})` : p.name, color: ci.color || '', qty: ci.qty, originalPrice: eff.price, unitPrice: eff.price, isWholesale: eff.isWholesale, cost: p.cost };
+        const _szObj = (ci.sizeName && Array.isArray(p.sizes)) ? p.sizes.find(x => x.name === ci.sizeName) : null;
+        const eff = getEffectivePrice(p, ci.qty, _szObj);
+        return { productId: p.id, name: ci.color ? `${p.name} (${ci.color})` : p.name, color: ci.color || '', qty: ci.qty, originalPrice: eff.price, unitPrice: eff.price, isWholesale: eff.isWholesale, cost: (_szObj && Number(_szObj.cost) > 0) ? Number(_szObj.cost) : p.cost };
       });
       const autoTier = items.every(i => i.isWholesale) ? 'wholesale' : 'retail';
       const subtotal = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);

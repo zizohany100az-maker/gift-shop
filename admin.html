@@ -95,6 +95,10 @@
           <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> الأوردرات
           <span id="badge-orders-desktop" class="hidden bg-[#E90A75] text-white text-[10px] px-1.5 rounded-full">0</span>
         </button>
+        <button data-tab="prep" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 relative whitespace-nowrap">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i> التجهيز
+          <span id="badge-prep-desktop" class="hidden bg-[#19A1DC] text-white text-[10px] px-1.5 rounded-full">0</span>
+        </button>
         <button data-tab="inventory" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
           <i data-lucide="package" class="w-3.5 h-3.5"></i> الجرد
         </button>
@@ -204,6 +208,38 @@
       </div>
     </section>
 
+    <!-- TAB: PREP / PRODUCTION QUEUE -->
+    <section id="tab-prep" class="tab-panel hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-gray-900 flex items-center gap-2">
+            <i data-lucide="printer" class="w-5 h-5 text-[#19A1DC]"></i> قائمة التجهيز والطباعة
+          </h2>
+          <p class="text-xs text-gray-500">كل الأوردرات والفواتير اللي في مرحلة «التجهيز» + ملخص مجمّع لإجمالي كل منتج مطلوب تطبعه دلوقتي</p>
+        </div>
+        <button id="btn-prep-refresh" type="button" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> تحديث القائمة
+        </button>
+      </div>
+
+      <div id="prep-kpi" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4"></div>
+
+      <!-- Aggregated Products Summary -->
+      <div class="bg-white rounded-2xl border border-[#19A1DC]/40 p-4 mb-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+          <h3 class="font-extrabold text-sm text-gray-900">إجمالي المنتجات المطلوب تجهيزها (مجمّعة من كل الأوردرات)</h3>
+          <span id="prep-summary-count" class="text-xs font-bold text-[#19A1DC]">0 أصناف</span>
+        </div>
+        <div id="prep-products-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Orders/Invoices waiting in التجهيز -->
+      <div class="space-y-3">
+        <h3 class="font-extrabold text-sm text-gray-800">الفواتير والأوردرات المطلوب تجهيزها الآن</h3>
+        <div id="prep-orders-list" class="space-y-3"></div>
+      </div>
+    </section>
+
     <!-- TAB 3: ORDERS DASHBOARD -->
     <section id="tab-orders" class="tab-panel hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -252,6 +288,7 @@
       </div>
 
       <div id="inventory-kpi" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+      <div id="inv-restock-alerts" class="hidden mb-4 bg-pink-50 border border-[#E90A75]/30 rounded-2xl p-4 space-y-2"></div>
 
       <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4 flex flex-wrap items-center gap-2">
         <input id="inv-search" type="text" placeholder="ابحث عن منتج..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#19A1DC]" />
@@ -625,6 +662,10 @@
       <i data-lucide="clipboard-list" class="w-5 h-5"></i><span>أوردرات</span>
       <span id="badge-orders-mobile" class="hidden absolute top-0 left-0 bg-[#E90A75] text-white text-[9px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center">0</span>
     </button>
+    <button data-tab="prep" class="nav-btn-m relative flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
+      <i data-lucide="printer" class="w-5 h-5"></i><span>التجهيز</span>
+      <span id="badge-prep-mobile" class="hidden absolute top-0 left-0 bg-[#19A1DC] text-white text-[9px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center">0</span>
+    </button>
     <button data-tab="inventory" class="nav-btn-m flex flex-col items-center gap-0.5 text-[10px] text-gray-500 px-1.5 py-1 shrink-0">
       <i data-lucide="package" class="w-5 h-5"></i><span>الجرد</span>
     </button>
@@ -861,6 +902,10 @@
           <input id="prod-min-wholesale" type="number" min="1" value="10" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
         </div>
       </div>
+      <div>
+        <label class="block text-xs font-bold text-amber-700 mb-1">أقل عدد مسموح لطلب المنتج (مثال: 1 أو 5)</label>
+        <input id="prod-min-order" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/40 text-sm font-bold" />
+      </div>
       <div class="border-t border-gray-100 pt-2 space-y-2">
         <div class="flex items-center justify-between">
           <label class="text-xs font-extrabold text-gray-800">ألوان المنتج (اختياري — تظهر كأيقونات دائرية)</label>
@@ -873,6 +918,21 @@
           <input id="var-new-qty" type="number" min="0" value="1" placeholder="العدد" class="w-16 px-2 py-1.5 rounded-lg border border-gray-200 text-xs text-center" />
           <button id="btn-add-variant" type="button" class="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-bold">+ لون</button>
         </div>
+      </div>
+      <div class="border-t border-gray-100 pt-2 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold text-gray-800">مقاسات المنتج (اختياري — زي S, M, L أو 11 أونز)</label>
+          <span class="text-[10px] text-gray-400">كل مقاس له عدده</span>
+        </div>
+        <div id="prod-sizes-editor" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 items-center">
+          <input id="size-new-name" type="text" placeholder="المقاس (L)" class="col-span-2 px-2 py-1.5 rounded-lg border border-gray-200 text-xs" />
+          <input id="size-new-qty" type="number" min="0" value="1" placeholder="العدد" title="العدد" class="px-1.5 py-1.5 rounded-lg border border-gray-200 text-xs text-center" />
+          <input id="size-new-cost" type="number" min="0" placeholder="التكلفة" title="التكلفة" class="px-1.5 py-1.5 rounded-lg border border-gray-200 text-xs text-center" />
+          <input id="size-new-retail" type="number" min="0" placeholder="قطاعي" title="قطاعي" class="px-1.5 py-1.5 rounded-lg border border-gray-200 text-xs text-center" />
+          <input id="size-new-wholesale" type="number" min="0" placeholder="جملة" title="جملة" class="px-1.5 py-1.5 rounded-lg border border-gray-200 text-xs text-center" />
+        </div>
+        <button id="btn-add-size" type="button" class="w-full py-1.5 rounded-lg bg-gray-900 text-white text-xs font-bold">+ إضافة المقاس بسعره</button>
       </div>
       <div>
         <label class="block text-xs font-bold text-gray-600 mb-1">صور المنتج العامة (صورة أو أكتر)</label>
@@ -1139,6 +1199,8 @@
           'الصعيد والبحر الأحمر': 95
         },
         categories: ['مجّات', 'هدايا', 'إكسسوارات'],
+        notifications: [],
+        restockRequests: [],
         loyaltyEnabled: true,
         loyaltyMinOrder: 200,
         globalDiscountEnabled: false,
@@ -1215,6 +1277,53 @@
     let storeColorIdx = {}; // {productId: selectedVariantIndex}
     let tempProdImages = [];
     let tempProdVariants = []; // [{name, hex, qty, image}]
+    let tempProdSizes = []; // [{name, qty}]
+
+    function renderTempSizes() {
+      const box = document.getElementById('prod-sizes-editor');
+      if (!box) return;
+      if (tempProdSizes.length === 0) {
+        box.innerHTML = `<div class="text-[11px] text-gray-400">مفيش مقاسات محددة للمنتج ده.</div>`;
+        return;
+      }
+      box.innerHTML = tempProdSizes.map((sz, idx) => `
+        <div class="bg-gray-50 rounded-lg p-2 border border-gray-200 text-[11px] space-y-1.5">
+          <div class="flex items-center gap-1.5">
+            <input data-size-name="${idx}" type="text" value="${sz.name}" class="flex-1 px-2 py-1 rounded border border-gray-200 bg-white font-bold" />
+            <span class="text-gray-500">عدد:</span>
+            <input data-size-qty="${idx}" type="number" min="0" value="${sz.qty}" class="w-14 px-1 py-1 rounded border border-gray-200 bg-white text-center font-bold" />
+            <button type="button" data-size-del="${idx}" class="p-1 text-red-500 hover:bg-red-50 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><span class="text-[9px] text-gray-500">تكلفة:</span><input data-size-cost="${idx}" type="number" min="0" value="${sz.cost || 0}" class="w-full px-1.5 py-0.5 rounded border border-gray-200 bg-white text-center font-bold" /></div>
+            <div><span class="text-[9px] text-gray-500">قطاعي:</span><input data-size-retail="${idx}" type="number" min="0" value="${sz.retail || 0}" class="w-full px-1.5 py-0.5 rounded border border-gray-200 bg-white text-center font-bold" /></div>
+            <div><span class="text-[9px] text-gray-500">جملة:</span><input data-size-wholesale="${idx}" type="number" min="0" value="${sz.wholesale || 0}" class="w-full px-1.5 py-0.5 rounded border border-gray-200 bg-white text-center font-bold" /></div>
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-size-name]').forEach(inp => inp.addEventListener('change', () => {
+        tempProdSizes[Number(inp.dataset.sizeName)].name = inp.value.trim();
+      }));
+      box.querySelectorAll('[data-size-qty]').forEach(inp => inp.addEventListener('change', () => {
+        tempProdSizes[Number(inp.dataset.sizeQty)].qty = Math.max(0, Number(inp.value) || 0);
+        if (tempProdVariants.length === 0) {
+          document.getElementById('prod-qty').value = tempProdSizes.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        }
+      }));
+      box.querySelectorAll('[data-size-cost]').forEach(inp => inp.addEventListener('change', () => {
+        tempProdSizes[Number(inp.dataset.sizeCost)].cost = Math.max(0, Number(inp.value) || 0);
+      }));
+      box.querySelectorAll('[data-size-retail]').forEach(inp => inp.addEventListener('change', () => {
+        tempProdSizes[Number(inp.dataset.sizeRetail)].retail = Math.max(0, Number(inp.value) || 0);
+      }));
+      box.querySelectorAll('[data-size-wholesale]').forEach(inp => inp.addEventListener('change', () => {
+        tempProdSizes[Number(inp.dataset.sizeWholesale)].wholesale = Math.max(0, Number(inp.value) || 0);
+      }));
+      box.querySelectorAll('[data-size-del]').forEach(b => b.addEventListener('click', () => {
+        tempProdSizes.splice(Number(b.dataset.sizeDel), 1);
+        renderTempSizes(); if (window.lucide) lucide.createIcons();
+      }));
+    }
 
     function renderTempVariants() {
       const box = document.getElementById('prod-variants-editor');
@@ -1240,18 +1349,21 @@
       }));
       box.querySelectorAll('[data-var-qty]').forEach(inp => inp.addEventListener('change', () => {
         tempProdVariants[Number(inp.dataset.varQty)].qty = Math.max(0, Number(inp.value) || 0);
+        document.getElementById('prod-qty').value = tempProdVariants.reduce((s, x) => s + (Number(x.qty) || 0), 0);
       }));
       box.querySelectorAll('[data-var-img]').forEach(inp => inp.addEventListener('change', async (e) => {
         const f = e.target.files[0]; if (!f) return;
         try {
           tempProdVariants[Number(inp.dataset.varImg)].image = await compressImageFile(f);
-          renderTempVariants(); if (window.lucide) lucide.createIcons();
+          renderTempVariants();
+        renderTempSizes(); if (window.lucide) lucide.createIcons();
           showToast('تم ربط الصورة باللون ✓', 'success');
         } catch (err) {}
       }));
       box.querySelectorAll('[data-var-del]').forEach(b => b.addEventListener('click', () => {
         tempProdVariants.splice(Number(b.dataset.varDel), 1);
-        renderTempVariants(); if (window.lucide) lucide.createIcons();
+        renderTempVariants();
+        renderTempSizes(); if (window.lucide) lucide.createIcons();
       }));
     }
     let galleryState = { name: '', images: [], idx: 0 };
@@ -1266,6 +1378,21 @@
     let activeRewardCtx = null; // { phone, rIdx, code, qtyMap: {} }
 
     function normPhone(p) { return (p || '').replace(/[^0-9]/g, '').slice(-11); }
+
+    function getMinOrderQty(p) {
+      const m = Number(p && p.minOrderQty);
+      return (m && m > 0) ? Math.floor(m) : 1;
+    }
+
+    function syncProductTotalQty(p) {
+      if (!p) return 0;
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        p.qty = p.variants.reduce((sum, v) => sum + Math.max(0, Number(v.qty) || 0), 0);
+      } else if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        p.qty = p.sizes.reduce((sum, sz) => sum + Math.max(0, Number(sz.qty) || 0), 0);
+      }
+      return Number(p.qty) || 0;
+    }
 
     function getMinWholesaleQty(p) {
       if (p.minWholesaleQty && Number(p.minWholesaleQty) > 0) return Number(p.minWholesaleQty);
@@ -1315,11 +1442,13 @@
       return getOrderNetTotal(ord) >= threshold;
     }
 
-    function getEffectivePrice(p, qty) {
+    function getEffectivePrice(p, qty, sizeObj = null) {
       const q = Math.max(1, Number(qty) || 1);
       const minW = getMinWholesaleQty(p);
       const isWholesale = q >= minW;
-      const basePrice = isWholesale ? Number(p.wholesale) : Number(p.retail);
+      const szRetail = sizeObj && Number(sizeObj.retail) > 0 ? Number(sizeObj.retail) : Number(p.retail);
+      const szWholesale = sizeObj && Number(sizeObj.wholesale) > 0 ? Number(sizeObj.wholesale) : Number(p.wholesale);
+      const basePrice = isWholesale ? szWholesale : szRetail;
       let finalPrice = basePrice;
       let promoLabel = null;
 
@@ -1359,7 +1488,8 @@
             if (!Array.isArray(parsed.expenses)) parsed.expenses = [];
             if (!Array.isArray(parsed.customers)) parsed.customers = [];
             if (!parsed.loyaltyRewards) parsed.loyaltyRewards = {};
-            parsed.products = parsed.products.map(p => ({ ...p, minWholesaleQty: getMinWholesaleQty(p), images: Array.isArray(p.images) ? p.images : [], variants: Array.isArray(p.variants) ? p.variants : [] }));
+            parsed.products = parsed.products.map(p => ({ ...p, minWholesaleQty: getMinWholesaleQty(p), images: Array.isArray(p.images) ? p.images : [], minOrderQty: getMinOrderQty(p), sizes: Array.isArray(p.sizes) ? p.sizes : [], variants: Array.isArray(p.variants) ? p.variants : [] }));
+            parsed.products.forEach(syncProductTotalQty);
             return parsed;
           }
         }
@@ -1433,6 +1563,13 @@
         if (!el) return;
         el.textContent = count;
         el.classList.toggle('hidden', count === 0);
+      });
+      const prepCount = state.orders.filter(o => o.status === 'التجهيز').length;
+      ['badge-prep-desktop', 'badge-prep-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = prepCount;
+        el.classList.toggle('hidden', prepCount === 0);
       });
       document.getElementById('cart-count-badge').textContent = cart.reduce((s, i) => s + i.qty, 0);
     }
@@ -1565,13 +1702,19 @@
       grid.innerHTML = items.map(p => {
         const meta = getCatIcon(p.category);
         const minW = getMinWholesaleQty(p);
-        if (!storeQty[p.id]) storeQty[p.id] = storeMode === 'wholesale' ? minW : 1;
-        const selectedQty = Math.max(1, Number(storeQty[p.id]) || 1);
-        const eff = getEffectivePrice(p, selectedQty);
+        const _minQ0 = getMinOrderQty(p);
+        if (!storeQty[p.id]) storeQty[p.id] = storeMode === 'wholesale' ? Math.max(minW, _minQ0) : _minQ0;
+        const selectedQty = Math.max(_minQ0, Number(storeQty[p.id]) || _minQ0);
+        const eff = getEffectivePrice(p, selectedQty, activeSize);
+        syncProductTotalQty(p);
         const vars = Array.isArray(p.variants) ? p.variants : [];
+        const sizesArr = Array.isArray(p.sizes) ? p.sizes : [];
         const activeVIdx = vars.length > 0 ? Math.min(vars.length - 1, storeColorIdx[p.id] || 0) : -1;
         const activeVar = activeVIdx >= 0 ? vars[activeVIdx] : null;
-        const availQty = activeVar ? Number(activeVar.qty) : Number(p.qty);
+        const activeSIdx = sizesArr.length > 0 ? Math.min(sizesArr.length - 1, (window._storeSizeIdx && window._storeSizeIdx[p.id]) || 0) : -1;
+        const activeSize = activeSIdx >= 0 ? sizesArr[activeSIdx] : null;
+        const availQty = activeVar ? Number(activeVar.qty) : (activeSize ? Number(activeSize.qty) : Number(p.qty));
+        const minOrdQ = getMinOrderQty(p);
         const outOfStock = availQty <= 0;
         const low = availQty > 0 && availQty <= (activeVar ? 2 : p.minQty);
         const imgs = Array.isArray(p.images) ? p.images : [];
@@ -1620,6 +1763,17 @@
                   </div>
                 </div>
               ` : ''}
+              ${sizesArr.length > 0 ? `
+                <div class="mt-2 space-y-1">
+                  <div class="text-[11px] font-bold text-gray-700">المقاس: <span class="text-[#19A1DC]">${activeSize.name}</span>${!activeVar ? ` — <span class="${Number(activeSize.qty) <= 0 ? 'text-red-600' : 'text-emerald-700'}">${Number(activeSize.qty) <= 0 ? 'غير متاح' : `متاح (${activeSize.qty})`}</span>` : ''}</div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${sizesArr.map((sz, si) => `
+                      <button type="button" data-pick-size="${p.id}|${si}" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border transition ${si === activeSIdx ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'} ${Number(sz.qty) <= 0 && !activeVar ? 'opacity-40 line-through' : ''}">${sz.name}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${minOrdQ > 1 ? `<div class="mt-1.5 inline-block px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">أقل عدد للطلب: ${minOrdQ} قطع</div>` : ''}
             </div>
             <div class="bg-gray-50 rounded-xl p-2.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -1629,7 +1783,7 @@
                     ${eff.hasDiscount ? `<span class="text-xs text-gray-400 line-through font-bold">بدل ${formatMoney(eff.originalPrice)}</span><span class="px-1.5 py-0.5 rounded bg-[#E90A75] text-white text-[9px] font-extrabold">${eff.promoLabel}</span>` : ''}
                   </div>
                   <div class="text-[11px] font-bold ${eff.isWholesale ? 'text-emerald-700' : 'text-gray-500'}">
-                    ${eff.isWholesale ? `✓ محسوب بسعر الجملة (≥ ${minW})` : `قطاعي • الجملة ${formatMoney(p.wholesale)} من ${minW} قطعة`}
+                    ${eff.isWholesale ? `✓ محسوب بسعر الجملة (≥ ${minW})` : `قطاعي • الجملة ${formatMoney((activeSize && Number(activeSize.wholesale) > 0) ? activeSize.wholesale : p.wholesale)} من ${minW} قطعة`}
                   </div>
                 </div>
                 <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${eff.isWholesale ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'}">${eff.isWholesale ? 'جملة' : 'قطاعي'}</span>
@@ -1640,9 +1794,13 @@
                   <input data-sqty-inp="${p.id}" type="number" min="1" value="${selectedQty}" class="w-12 text-center text-sm font-extrabold focus:outline-none" />
                   <button data-sqty-inc="${p.id}" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 font-extrabold text-sm">+</button>
                 </div>
-                <button data-add-cart="${p.id}" ${outOfStock ? 'disabled' : ''} class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 ${outOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'btn-cyan'}">
-                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> أضف (${formatMoney(eff.price * selectedQty)})
-                </button>
+                ${outOfStock
+                  ? `<button type="button" data-notify-restock="${p.id}" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#E90A75]/10 text-[#E90A75] border border-[#E90A75]/30 hover:bg-[#E90A75]/20 transition flex items-center justify-center gap-1">
+                      <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> بلّغني لما يتوفر
+                    </button>`
+                  : `<button data-add-cart="${p.id}" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 btn-cyan">
+                      <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> أضف (${formatMoney(eff.price * selectedQty)})
+                    </button>`}
               </div>
             </div>
           </div>
@@ -1650,7 +1808,15 @@
       }).join('');
 
       grid.querySelectorAll('[data-sqty-dec]').forEach(btn => btn.addEventListener('click', () => {
-        storeQty[btn.dataset.sqtyDec] = Math.max(1, (Number(storeQty[btn.dataset.sqtyDec]) || 1) - 1);
+        const pid = btn.dataset.sqtyDec;
+        const prod = state.products.find(x => x.id === pid);
+        const minQ = getMinOrderQty(prod);
+        const curQ = Number(storeQty[pid]) || minQ;
+        if (curQ <= minQ) {
+          if (minQ > 1) showToast(`أقل عدد للطلب من المنتج ده هو ${minQ} قطع`, 'warn');
+          return;
+        }
+        storeQty[pid] = Math.max(minQ, curQ - 1);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inc]').forEach(btn => btn.addEventListener('click', () => {
@@ -1658,7 +1824,9 @@
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-sqty-inp]').forEach(inp => inp.addEventListener('change', () => {
-        storeQty[inp.dataset.sqtyInp] = Math.max(1, Number(inp.value) || 1);
+        const _pInp = state.products.find(x => x.id === inp.dataset.sqtyInp);
+        const _minInp = getMinOrderQty(_pInp);
+        storeQty[inp.dataset.sqtyInp] = Math.max(_minInp, Number(inp.value) || _minInp);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
       grid.querySelectorAll('[data-img-prev]').forEach(btn => btn.addEventListener('click', e => {
@@ -1684,15 +1852,51 @@
         storeColorIdx[pid] = Number(vi);
         renderStore(); if (window.lucide) lucide.createIcons();
       }));
+      grid.querySelectorAll('[data-pick-size]').forEach(btn => btn.addEventListener('click', () => {
+        const [pid, si] = btn.dataset.pickSize.split('|');
+        if (!window._storeSizeIdx) window._storeSizeIdx = {};
+        window._storeSizeIdx[pid] = Number(si);
+        renderStore(); if (window.lucide) lucide.createIcons();
+      }));
+      grid.querySelectorAll('[data-notify-restock]').forEach(btn => btn.addEventListener('click', async () => {
+        const pid = btn.dataset.notifyRestock;
+        const p = state.products.find(x => x.id === pid);
+        if (!p) return;
+        const vars = Array.isArray(p.variants) ? p.variants : [];
+        const vName = vars.length > 0 ? vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].name : '';
+        const sizes = Array.isArray(p.sizes) ? p.sizes : [];
+        const sName = sizes.length > 0 ? sizes[Math.min(sizes.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
+        const reqLabel = p.name + (vName ? ` (${vName})` : '') + (sName ? ` [${sName}]` : '');
+        const reqId = 'RST-' + Date.now().toString().slice(-6);
+        const custInfo = (typeof _currentUser !== 'undefined' && _currentUser) ? (_currentUser.email || 'عميل مسجّل') : 'زائر الموقع';
+        const reqObj = { id: reqId, productId: p.id, productName: reqLabel, color: vName, size: sName, customer: custInfo, date: todayStr(), resolved: false };
+        if (typeof _sb !== 'undefined' && _sb) {
+          try {
+            const { data: curSt } = await _sb.from('store_state').select('data').eq('id', 'main').maybeSingle();
+            const curData = (curSt && curSt.data) ? curSt.data : {};
+            const reqs = Array.isArray(curData.restockRequests) ? curData.restockRequests : [];
+            reqs.unshift(reqObj);
+            curData.restockRequests = reqs.slice(0, 100);
+            if (!state.settings.restockRequests) state.settings.restockRequests = [];
+            state.settings.restockRequests.unshift(reqObj);
+            // Save via admin_records if logged in, or local feedback
+            await _sb.from('admin_records').insert({ id: reqId, kind: 'loyalty_reward', user_id: (typeof _currentUser !== 'undefined' && _currentUser) ? _currentUser.id : null, phone: 'RESTOCK', payload: { ...reqObj, _type: 'restock_request' } }).then(() => {});
+          } catch (e) {}
+        }
+        showToast(`تم إبلاغ الإدارة بطلبك لـ "${reqLabel}" — وهنبلغك أول ما يتوفر! 🔔`, 'success');
+      }));
       grid.querySelectorAll('[data-add-cart]').forEach(btn => btn.addEventListener('click', () => {
         const pid = btn.dataset.addCart;
         const p = state.products.find(x => x.id === pid);
         const vars = p && Array.isArray(p.variants) ? p.variants : [];
         const chosenColor = vars.length > 0 ? vars[Math.min(vars.length - 1, storeColorIdx[pid] || 0)].name : '';
+        const sizesArr2 = p && Array.isArray(p.sizes) ? p.sizes : [];
+        const chosenSize = sizesArr2.length > 0 ? sizesArr2[Math.min(sizesArr2.length - 1, (window._storeSizeIdx && window._storeSizeIdx[pid]) || 0)].name : '';
+        const variantLabel = [chosenColor, chosenSize].filter(Boolean).join(' - ');
         const addQ = Math.max(1, Number(storeQty[pid]) || 1);
-        const existing = cart.find(c => c.productId === pid && (c.color || '') === chosenColor);
+        const existing = cart.find(c => c.productId === pid && (c.color || '') === variantLabel);
         if (existing) existing.qty += addQ;
-        else cart.push({ productId: pid, qty: addQ, color: chosenColor });
+        else cart.push({ productId: pid, qty: addQ, color: variantLabel, sizeName: chosenSize });
         const totalForProd = cart.filter(c => c.productId === pid).reduce((s, c) => s + c.qty, 0);
         const eff = getEffectivePrice(p, totalForProd);
         updateOrderBadges();
@@ -1726,7 +1930,8 @@
       container.innerHTML = cart.map((ci, idx) => {
         const p = state.products.find(x => x.id === ci.productId);
         if (!p) return '';
-        const eff = getEffectivePrice(p, ci.qty);
+        const _szObj = (ci.sizeName && Array.isArray(p.sizes)) ? p.sizes.find(x => x.name === ci.sizeName) : null;
+        const eff = getEffectivePrice(p, ci.qty, _szObj);
         const line = eff.price * ci.qty;
         subtotal += line;
         return `
@@ -2029,6 +2234,119 @@
       requestAnimationFrame(step);
     }
 
+    // 2.5 PREP / PRODUCTION QUEUE
+    function renderPrepQueue() {
+      const prepOrders = state.orders.filter(o => o.status === 'التجهيز');
+      const totalUnits = prepOrders.reduce((sum, o) => sum + (o.items || []).reduce((a, it) => a + (Number(it.qty) || 0), 0), 0);
+
+      // Aggregate totals per product name (including color!)
+      const prodMap = {};
+      prepOrders.forEach(o => {
+        (o.items || []).forEach(it => {
+          const key = (it.name || 'منتج').trim();
+          if (!prodMap[key]) prodMap[key] = { name: key, qty: 0, ordersCount: 0, orderIds: new Set() };
+          prodMap[key].qty += Number(it.qty) || 0;
+          if (!prodMap[key].orderIds.has(o.id)) {
+            prodMap[key].orderIds.add(o.id);
+            prodMap[key].ordersCount += 1;
+          }
+        });
+      });
+      const prodList = Object.values(prodMap).sort((a, b) => b.qty - a.qty);
+
+      document.getElementById('prep-kpi').innerHTML = [
+        { label: 'أوردرات تحت التجهيز', val: prepOrders.length, cls: 'text-[#19A1DC]' },
+        { label: 'إجمالي القطع المطلوب طباعتها', val: totalUnits, cls: 'text-[#E90A75]' },
+        { label: 'عدد الأصناف المختلفة', val: prodList.length, cls: 'text-gray-900' }
+      ].map(c => `<div class="bg-white rounded-2xl border border-gray-200 p-3 text-center"><div class="text-xs text-gray-500 font-bold">${c.label}</div><div class="text-2xl font-extrabold ${c.cls} mt-0.5">${c.val}</div></div>`).join('');
+
+      document.getElementById('prep-summary-count').textContent = `${prodList.length} أصناف`;
+      const sumBox = document.getElementById('prep-products-summary');
+      if (prodList.length === 0) {
+        sumBox.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 text-center py-4 text-xs text-gray-400">مفيش منتجات مطلوب تجهيزها دلوقتي 🎉</div>`;
+      } else {
+        sumBox.innerHTML = prodList.map(p => `
+          <div class="flex items-center justify-between gap-2 bg-[#19A1DC]/5 border border-[#19A1DC]/25 rounded-xl px-3 py-2.5">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-gray-900 truncate">${p.name}</div>
+              <div class="text-[10px] text-gray-500">في ${p.ordersCount} أوردر</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-[#19A1DC] text-white text-sm font-extrabold shrink-0">${p.qty} قطعة</span>
+          </div>
+        `).join('');
+      }
+
+      const listBox = document.getElementById('prep-orders-list');
+      if (prepOrders.length === 0) {
+        listBox.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 text-sm">لا توجد أوردرات أو فواتير في مرحلة «التجهيز» حالياً — أول ما تعمل «تأكيد استلام التحويل» لأي أوردر هيظهرلك هنا فوراً!</div>`;
+        return;
+      }
+
+      listBox.innerHTML = prepOrders.map(o => {
+        if (!o._prepDone) o._prepDone = {};
+        return `
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-[#19A1DC] text-sm">${o.id}</span>
+                  ${o.invoiceId ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">فاتورة: ${o.invoiceId}</span>` : ''}
+                  <span class="font-extrabold text-gray-900 text-sm">${o.customerName}</span>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-0.5">${o.createdAt} • ${o.phone || ''} • ${o.gov || ''} ${o.address || ''}</div>
+              </div>
+              <span class="text-xs font-extrabold text-gray-900">${formatMoney(o.total)}</span>
+            </div>
+
+            <div class="space-y-1.5 bg-gray-50 rounded-xl p-2.5 border border-gray-100">
+              ${(o.items || []).map((it, idx) => {
+                const done = Boolean(o._prepDone[idx]);
+                return `
+                  <label class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-2 border border-gray-200 cursor-pointer text-xs ${done ? 'opacity-60' : ''}">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <input type="checkbox" data-prep-chk="${o.id}|${idx}" ${done ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 shrink-0" />
+                      <span class="font-bold ${done ? 'line-through text-gray-400' : 'text-gray-900'} truncate">${it.name}</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-gray-900 text-white font-extrabold shrink-0">× ${it.qty}</span>
+                  </label>
+                `;
+              }).join('')}
+              ${o.notes ? `<div class="text-xs font-bold text-[#E90A75] bg-pink-50 border border-pink-100 rounded-lg px-2.5 py-1.5">ملاحظات التصميم: ${o.notes}</div>` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب العميل</a>` : ''}
+              <button type="button" data-prep-to-pack="${o.id}" class="px-4 py-2 rounded-xl btn-cyan text-xs font-extrabold flex items-center gap-1.5 hover:brightness-95">
+                <i data-lucide="package-check" class="w-4 h-4"></i> تم التجهيز ← نقل إلى «التغليف»
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listBox.querySelectorAll('[data-prep-chk]').forEach(chk => chk.addEventListener('change', () => {
+        const [oid, idx] = chk.dataset.prepChk.split('|');
+        const ord = state.orders.find(x => x.id === oid);
+        if (!ord) return;
+        if (!ord._prepDone) ord._prepDone = {};
+        ord._prepDone[Number(idx)] = chk.checked;
+        saveState();
+        renderPrepQueue();
+        if (window.lucide) lucide.createIcons();
+      }));
+
+      listBox.querySelectorAll('[data-prep-to-pack]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(x => x.id === btn.dataset.prepToPack);
+        if (!ord) return;
+        ord.status = 'التغليف';
+        saveState();
+        updateOrderBadges();
+        renderPrepQueue();
+        if (window.lucide) lucide.createIcons();
+        showToast(`تم نقل ${ord.id} إلى مرحلة «التغليف» وتحديث صفحة العميل ✓`, 'success');
+      }));
+    }
+
     // 3. ORDERS DASHBOARD
     function renderOrders() {
       const kpi = document.getElementById('orders-kpi');
@@ -2172,6 +2490,17 @@
 
     // 4. INVENTORY
     function renderInventory() {
+      const alertBox = document.getElementById('inv-restock-alerts');
+      const alerts = (state.settings && Array.isArray(state.settings._restockAlerts)) ? state.settings._restockAlerts : [];
+      if (alertBox) {
+        if (alerts.length > 0) {
+          alertBox.classList.remove('hidden');
+          alertBox.innerHTML = `<div class="font-extrabold text-xs text-[#E90A75] flex items-center gap-1.5"><i data-lucide="bell-ring" class="w-4 h-4"></i> عملاء طلبوا منتجات خلصانة (${alerts.length}):</div>` +
+            alerts.slice(0, 6).map(a => `<div class="text-xs bg-white rounded-lg px-3 py-1.5 border border-pink-100 flex justify-between"><span><strong>${a.productName}</strong> — ${a.customer || 'عميل'}</span><span class="text-gray-400">${a.date || ''}</span></div>`).join('');
+        } else {
+          alertBox.classList.add('hidden');
+        }
+      }
       const kpi = document.getElementById('inventory-kpi');
       const totalItems = state.products.length;
       const totalUnits = state.products.reduce((s, p) => s + Number(p.qty), 0);
@@ -2242,11 +2571,14 @@
         document.getElementById('prod-sale-retail').value = Number(p.saleRetailPrice) || 0;
         document.getElementById('prod-min').value = p.minQty;
         document.getElementById('prod-min-wholesale').value = getMinWholesaleQty(p);
+        document.getElementById('prod-min-order').value = getMinOrderQty(p);
         tempProdImages = Array.isArray(p.images) ? [...p.images] : [];
         tempProdVariants = Array.isArray(p.variants) ? p.variants.map(v => ({ ...v })) : [];
+        tempProdSizes = Array.isArray(p.sizes) ? p.sizes.map(sz => ({ ...sz })) : [];
         document.getElementById('prod-images-input').value = '';
         renderTempProdImages();
         renderTempVariants();
+        renderTempSizes();
         openModal('modal-product');
       }));
       document.querySelectorAll('[data-del-prod]').forEach(b => b.addEventListener('click', () => {
@@ -2407,7 +2739,7 @@
               </td>
               <td class="py-2.5 px-2 text-center"><input data-pos-qty="${idx}" type="number" min="1" value="${it.qty}" class="w-16 px-2 py-1 rounded-lg border border-gray-200 text-center text-sm font-bold" /></td>
               <td class="py-2.5 px-2">
-                <input data-pos-price="${idx}" type="number" min="0" step="0.5" value="${it.unitPrice}" class="w-24 px-2 py-1 rounded-lg border border-[#19A1DC] bg-blue-50/40 text-sm font-bold text-gray-900" />
+                <input data-pos-price="${idx}" type="number" min="${Number(it.cost) || 0}" step="0.5" value="${it.unitPrice}" class="w-24 px-2 py-1 rounded-lg border border-[#19A1DC] bg-blue-50/40 text-sm font-bold text-gray-900" />
                 ${it.originalPrice !== undefined && Number(it.originalPrice) !== Number(it.unitPrice)
                   ? `<div class="text-[10px] mt-0.5 font-bold ${Number(it.unitPrice) < Number(it.originalPrice) ? 'text-[#E90A75]' : 'text-amber-700'}">الأصلي: <span class="line-through">${it.originalPrice} ج.م</span></div>` : ''}
               </td>
@@ -2430,7 +2762,15 @@
           renderPOS(); if (window.lucide) lucide.createIcons();
         }));
         tbody.querySelectorAll('[data-pos-price]').forEach(inp => inp.addEventListener('change', () => {
-          posItems[Number(inp.dataset.posPrice)].unitPrice = Math.max(0, Number(inp.value) || 0);
+          const idx = Number(inp.dataset.posPrice);
+          const item = posItems[idx];
+          const minCost = Math.max(0, Number(item.cost) || 0);
+          let val = Number(inp.value);
+          if (isNaN(val) || val < minCost) {
+            val = minCost;
+            showToast(`⚠️ مينفعش تبيع بأقل من التكلفة (${formatMoney(minCost)})! تم التثبيت على سعر التكلفة.`, 'warn');
+          }
+          item.unitPrice = val;
           renderPOS(); if (window.lucide) lucide.createIcons();
         }));
         tbody.querySelectorAll('[data-pos-del]').forEach(b => b.addEventListener('click', () => {
@@ -2945,6 +3285,7 @@
       renderFooter();
       if (currentTab === 'store') renderStore();
       if (currentTab === 'track') renderTrackPage();
+      if (currentTab === 'prep') renderPrepQueue();
       if (currentTab === 'orders') renderOrders();
       if (currentTab === 'inventory') renderInventory();
       if (currentTab === 'pos') renderPOS();
@@ -2997,8 +3338,9 @@
 
       const items = cart.map(ci => {
         const p = state.products.find(x => x.id === ci.productId);
-        const eff = getEffectivePrice(p, ci.qty);
-        return { productId: p.id, name: ci.color ? `${p.name} (${ci.color})` : p.name, color: ci.color || '', qty: ci.qty, originalPrice: eff.price, unitPrice: eff.price, isWholesale: eff.isWholesale, cost: p.cost };
+        const _szObj = (ci.sizeName && Array.isArray(p.sizes)) ? p.sizes.find(x => x.name === ci.sizeName) : null;
+        const eff = getEffectivePrice(p, ci.qty, _szObj);
+        return { productId: p.id, name: ci.color ? `${p.name} (${ci.color})` : p.name, color: ci.color || '', qty: ci.qty, originalPrice: eff.price, unitPrice: eff.price, isWholesale: eff.isWholesale, cost: (_szObj && Number(_szObj.cost) > 0) ? Number(_szObj.cost) : p.cost };
       });
       const autoTier = items.every(i => i.isWholesale) ? 'wholesale' : 'retail';
       const subtotal = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
@@ -3260,10 +3602,10 @@
       renderCategoryControls(); document.getElementById('prod-qty').value = 10; document.getElementById('prod-cost').value = 0;
       document.getElementById('prod-retail').value = 0; document.getElementById('prod-wholesale').value = 0;
       document.getElementById('prod-sale-retail').value = 0;
-      document.getElementById('prod-min').value = 5; document.getElementById('prod-min-wholesale').value = 10;
-      tempProdImages = []; tempProdVariants = [];
+      document.getElementById('prod-min').value = 5; document.getElementById('prod-min-wholesale').value = 10; document.getElementById('prod-min-order').value = 1;
+      tempProdImages = []; tempProdVariants = []; tempProdSizes = [];
       document.getElementById('prod-images-input').value = '';
-      renderTempProdImages(); renderTempVariants();
+      renderTempProdImages(); renderTempVariants(); renderTempSizes();
       openModal('modal-product');
     });
     document.getElementById('prod-images-input').addEventListener('change', async (e) => {
@@ -3271,6 +3613,22 @@
       for (const f of files) { try { tempProdImages.push(await compressImageFile(f)); } catch (err) {} }
       e.target.value = ''; renderTempProdImages();
       if (files.length) showToast(`تم تجهيز ${files.length} صورة بنجاح ✓`, 'success');
+    });
+    document.getElementById('btn-add-size')?.addEventListener('click', () => {
+      const name = document.getElementById('size-new-name').value.trim();
+      const qty = Math.max(0, Number(document.getElementById('size-new-qty').value) || 0);
+      if (!name) { showToast('اكتب اسم المقاس', 'warn'); return; }
+      const szCost = Math.max(0, Number(document.getElementById('size-new-cost').value) || 0);
+      const szRetail = Math.max(0, Number(document.getElementById('size-new-retail').value) || 0);
+      const szWholesale = Math.max(0, Number(document.getElementById('size-new-wholesale').value) || 0);
+      tempProdSizes.push({ name, qty, cost: szCost, retail: szRetail, wholesale: szWholesale });
+      ['size-new-cost','size-new-retail','size-new-wholesale'].forEach(k => { document.getElementById(k).value = ''; });
+      document.getElementById('size-new-name').value = '';
+      document.getElementById('size-new-qty').value = 1;
+      if (tempProdVariants.length === 0) {
+        document.getElementById('prod-qty').value = tempProdSizes.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+      }
+      renderTempSizes(); if (window.lucide) lucide.createIcons();
     });
     document.getElementById('btn-add-variant').addEventListener('click', () => {
       const name = document.getElementById('var-new-name').value.trim();
@@ -3297,12 +3655,30 @@
         saleRetailPrice: Math.max(0, Number(document.getElementById('prod-sale-retail').value) || 0),
         minQty: Math.max(0, Number(document.getElementById('prod-min').value) || 0),
         minWholesaleQty: Math.max(1, Number(document.getElementById('prod-min-wholesale').value) || 10),
+        minOrderQty: Math.max(1, Number(document.getElementById('prod-min-order').value) || 1),
+        sizes: tempProdSizes.map(sz => ({ ...sz })),
         images: [...tempProdImages],
         variants: tempProdVariants.map(v => ({ ...v })),
       };
-      if (obj.variants.length > 0) {
-        obj.qty = obj.variants.reduce((s, v) => s + (Number(v.qty) || 0), 0);
+      syncProductTotalQty(obj);
+      if (!Array.isArray(state.settings.notifications)) state.settings.notifications = [];
+      if (id) {
+        const prev = state.products.find(p => p.id === id);
+        if (prev && Number(prev.qty) <= 0 && Number(obj.qty) > 0) {
+          state.settings.notifications.unshift({
+            id: 'N-' + Date.now(), type: 'restock', productId: obj.id,
+            title: 'توفر من جديد!', text: `المنتج "${obj.name}" بقى متاح تاني في المتجر (${obj.qty} قطعة)`,
+            date: todayStr()
+          });
+        }
+      } else {
+        state.settings.notifications.unshift({
+          id: 'N-' + Date.now(), type: 'new', productId: obj.id,
+          title: 'منتج جديد!', text: `نزل منتج جديد في Gift Shop: "${obj.name}"`,
+          date: todayStr()
+        });
       }
+      state.settings.notifications = state.settings.notifications.slice(0, 30);
       if (id) { const idx = state.products.findIndex(p => p.id === id); if (idx >= 0) state.products[idx] = obj; }
       else state.products.unshift(obj);
       saveState(); closeModal('modal-product'); renderInventory(); if (window.lucide) lucide.createIcons();
@@ -3692,6 +4068,7 @@
             if (r.kind === 'invoice') invs.push(r.payload);
             else if (r.kind === 'expense') exps.push(r.payload);
             else if (r.kind === 'customer') custs.push(r.payload);
+            else if (r.payload && r.payload._type === 'restock_request') { if (!state.settings._restockAlerts) state.settings._restockAlerts = []; state.settings._restockAlerts.push(r.payload); }
             else if (r.kind === 'loyalty_reward') {
               const ph = normPhone(r.phone || '');
               if (ph) { if (!rws[ph]) rws[ph] = []; rws[ph].push(r.payload); }
@@ -3870,6 +4247,13 @@
       renderCustomers();
       if (window.lucide) lucide.createIcons();
       showToast(`تم حفظ العميل "${name}" في السجل ✓`, 'success');
+    });
+
+    document.getElementById('btn-prep-refresh')?.addEventListener('click', async () => {
+      if (_sb && _cloudReady) await loadAdminFromCloud();
+      renderPrepQueue();
+      if (window.lucide) lucide.createIcons();
+      showToast('تم تحديث قائمة التجهيز ✓', 'info');
     });
 
     checkAdminAuth();
