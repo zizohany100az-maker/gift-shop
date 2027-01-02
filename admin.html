@@ -1635,6 +1635,27 @@
       return val.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
     }
 
+    function nowStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function shortStamp(ts) {
+      if (!ts) return '';
+      const str = String(ts).replace('T', ' ').slice(0, 16);
+      const parts = str.split(' ');
+      if (parts.length < 2) return str;
+      const d = parts[0].split('-');
+      return d.length === 3 ? `${parts[1]} • ${d[2]}/${d[1]}` : str;
+    }
+
+    function recordStageTime(ord, stage) {
+      if (!ord) return;
+      if (!ord.stageTimestamps || typeof ord.stageTimestamps !== 'object') ord.stageTimestamps = {};
+      if (!ord.stageTimestamps[stage]) ord.stageTimestamps[stage] = nowStamp();
+    }
+
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -2287,6 +2308,7 @@
                         ${(done && !active) || (active && o.status === 'تم الاستلام') ? '✓' : idx + 1}
                       </div>
                       <span class="text-[10px] leading-tight ${done ? 'font-extrabold text-gray-900' : 'text-gray-400'}">${st}</span>
+                      ${done && o.stageTimestamps && o.stageTimestamps[st] ? `<span class="text-[8px] sm:text-[9px] text-gray-500 font-semibold leading-none mt-0.5">${shortStamp(o.stageTimestamps[st])}</span>` : ''}
                     </div>
                   `;
                 }).join('')}
@@ -2505,6 +2527,9 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2">
               ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب العميل</a>` : ''}
+              <button type="button" data-prep-del="${o.id}" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold flex items-center gap-1 hover:bg-red-100" title="حذف/إلغاء الأوردر">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف
+              </button>
               <button type="button" data-prep-to-pack="${o.id}" class="px-4 py-2 rounded-xl btn-cyan text-xs font-extrabold flex items-center gap-1.5 hover:brightness-95">
                 <i data-lucide="package-check" class="w-4 h-4"></i> تم التجهيز ← نقل إلى «التغليف»
               </button>
@@ -2524,10 +2549,28 @@
         if (window.lucide) lucide.createIcons();
       }));
 
+      listBox.querySelectorAll('[data-prep-del]').forEach(btn => btn.addEventListener('click', () => {
+        const oid = btn.dataset.prepDel;
+        const ord = state.orders.find(x => x.id === oid);
+        if (!ord) return;
+        window._pendingDelOrderId = oid;
+        const hasInv = Boolean(ord.invoiceIssued && ord.invoiceId && state.invoices.some(x => x.id === ord.invoiceId));
+        const chkWrap = document.getElementById('del-order-wipe-inv')?.closest('label');
+        const chkEl = document.getElementById('del-order-wipe-inv');
+        if (chkEl) { chkEl.checked = hasInv; chkEl.disabled = !hasInv; }
+        if (chkWrap) chkWrap.classList.toggle('hidden', !hasInv);
+        document.getElementById('del-order-msg').textContent = hasInv
+          ? `سيتم حذف الأوردر ${ord.id} (${ord.customerName}) نهائياً. الأوردر ده له فاتورة صادرة (${ord.invoiceId}).`
+          : `سيتم إلغاء وحذف الأوردر ${ord.id} (${ord.customerName}) نهائياً من التجهيز (بدون أي تغيير في الجرد).`;
+        openModal('modal-del-order');
+        if (window.lucide) lucide.createIcons();
+      }));
+
       listBox.querySelectorAll('[data-prep-to-pack]').forEach(btn => btn.addEventListener('click', () => {
         const ord = state.orders.find(x => x.id === btn.dataset.prepToPack);
         if (!ord) return;
         ord.status = 'التغليف';
+        recordStageTime(ord, 'التغليف');
         saveState();
         updateOrderBadges();
         renderPrepQueue();
@@ -2567,8 +2610,8 @@
               ? `<button type="button" data-pack-view-inv="${o.invoiceId}" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> عرض الفاتورة</button>`
               : `<button type="button" data-pack-to-pos="${o.id}" class="px-3 py-2 rounded-xl gold-gradient text-gray-900 text-xs font-extrabold flex items-center gap-1"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> إصدار الفاتورة</button>`}
             ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب</a>` : ''}
-            <button type="button" data-pack-to-ship="${o.id}" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold flex items-center gap-1.5 hover:bg-indigo-700">
-              <i data-lucide="truck" class="w-4 h-4"></i> تم التغليف ← نقل إلى «الشحن»
+            <button type="button" data-pack-to-ship="${o.id}" class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${o.invoiceIssued && o.invoiceId ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-gray-200 text-gray-500 border border-gray-300'}">
+              <i data-lucide="${o.invoiceIssued && o.invoiceId ? 'truck' : 'lock'}" class="w-4 h-4"></i> تم التغليف ← نقل إلى «الشحن»
             </button>
           </div>
         </div>
@@ -2594,7 +2637,12 @@
       box.querySelectorAll('[data-pack-to-ship]').forEach(btn => btn.addEventListener('click', () => {
         const ord = state.orders.find(x => x.id === btn.dataset.packToShip);
         if (!ord) return;
+        if (!ord.invoiceIssued || !ord.invoiceId) {
+          showToast('⚠️ لازم تصدر الفاتورة الأول قبل ما تنقل الأوردر لمرحلة «الشحن»!', 'warn');
+          return;
+        }
         ord.status = 'الشحن';
+        recordStageTime(ord, 'الشحن');
         saveState(); updateOrderBadges(); renderPacking();
         if (window.lucide) lucide.createIcons();
         showToast(`تم نقل ${ord.id} إلى مرحلة «الشحن» وتحديث صفحة العميل ✓`, 'success');
@@ -2661,6 +2709,7 @@
         const ord = state.orders.find(x => x.id === btn.dataset.shipDelivered);
         if (!ord) return;
         ord.status = 'تم الاستلام';
+        recordStageTime(ord, 'تم الاستلام');
         saveState(); updateOrderBadges(); renderShipping();
         if (window.lucide) lucide.createIcons();
         showToast(`تم تسليم الأوردر ${ord.id} بنجاح ✓`, 'success');
@@ -2720,6 +2769,13 @@
               ${allStatuses.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
+          ${o.stageTimestamps && Object.keys(o.stageTimestamps).length > 0 ? `
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              ${ORDER_STAGES.filter(st => o.stageTimestamps[st]).map(st =>
+                `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">✓ ${st}: ${shortStamp(o.stageTimestamps[st])}</span>`
+              ).join('')}
+            </div>
+          ` : ''}
           <div class="bg-gray-50 rounded-xl p-2.5 text-xs space-y-1">
             ${o.items.map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span class="font-bold">${formatMoney(i.unitPrice * i.qty)}</span></div>`).join('')}
             ${o.notes ? `<div class="text-gray-500 pt-1 border-t border-gray-200">ملاحظة: ${o.notes}</div>` : ''}
@@ -2759,6 +2815,7 @@
           return;
         }
         ord.status = sel.value;
+        recordStageTime(ord, sel.value);
         saveState(); updateOrderBadges(); renderOrders();
         showToast(`تم تحديث ${ord.id} إلى "${ord.status}"`, 'success');
       }));
@@ -2786,6 +2843,7 @@
         ord.transferConfirmed = !ord.transferConfirmed;
         if (ord.transferConfirmed && ord.status === 'مراجعة الفاتورة') {
           ord.status = 'التجهيز';
+          recordStageTime(ord, 'التجهيز');
         }
         saveState(); updateOrderBadges(); renderOrders();
         showToast(
@@ -3929,7 +3987,7 @@
       // If full return on a linked order, mark order as مرتجع (removes loyalty stamp eligibility)
       if (allReturned && inv.linkedOrderId) {
         const ord = state.orders.find(x => x.id === inv.linkedOrderId);
-        if (ord) ord.status = 'مرتجع';
+        if (ord) ord.status = 'مرتجع'; recordStageTime(ord, 'مرتجع');
       }
 
       saveState();
@@ -3942,7 +4000,7 @@
     document.getElementById('btn-confirm-return').addEventListener('click', () => {
       const ord = state.orders.find(x => x.id === pendingReturnOrderId);
       if (!ord) return;
-      ord.status = 'مرتجع';
+      ord.status = 'مرتجع'; recordStageTime(ord, 'مرتجع');
       if (document.getElementById('ret-restock').checked) {
         ord.items.forEach(it => {
           const p = state.products.find(x => x.id === it.productId);
@@ -4441,7 +4499,7 @@
             notes: r.notes || '',
             items: Array.isArray(r.items) ? r.items : [],
             total: Number(r.total) || 0,
-            eventWheelSpun: Boolean(r.event_wheel_spun)
+            eventWheelSpun: Boolean(r.event_wheel_spun), stageTimestamps: (r.stage_timestamps && typeof r.stage_timestamps === 'object') ? r.stage_timestamps : { 'مراجعة الفاتورة': (r.created_at || '').slice(0, 16).replace('T', ' ') }
           }));
         }
         const { data: recRows } = await _sb.from('admin_records').select('*').order('created_at', { ascending: false });
@@ -4488,7 +4546,8 @@
           status: o.status || 'مراجعة الفاتورة',
           invoice_issued: Boolean(o.invoiceIssued),
           invoice_id: o.invoiceId || null,
-          event_wheel_spun: Boolean(o.eventWheelSpun)
+          event_wheel_spun: Boolean(o.eventWheelSpun),
+          stage_timestamps: o.stageTimestamps || {}
         };
         if (o.userId) {
           _sb.from('public_orders').update(upd).eq('id', o.id).then(({ error }) => {
@@ -4617,6 +4676,7 @@
       window._pendingDelOrderId = null;
       closeModal('modal-del-order');
       renderOrders();
+      if (currentTab === 'prep') renderPrepQueue();
       updateOrderBadges();
       showToast(`تم حذف الأوردر ${oid} نهائياً ✓`, 'info');
     });
