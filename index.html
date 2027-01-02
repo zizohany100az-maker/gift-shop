@@ -2830,7 +2830,8 @@
       b.classList.toggle('hidden', unread === 0);
     }
 
-    document.getElementById('btn-open-notifs')?.addEventListener('click', () => {
+    document.getElementById('btn-open-notifs')?.addEventListener('click', async () => {
+      if (_sb) await loadStoreFromCloud();
       const list = (state.settings && Array.isArray(state.settings.notifications)) ? state.settings.notifications : [];
       const box = document.getElementById('notifs-list');
       if (list.length === 0) {
@@ -3586,8 +3587,9 @@
             total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun), _savedToCloud: true
           }));
           const { data: rwRows } = await _sb.from('admin_records').select('*').eq('kind', 'loyalty_reward').eq('user_id', _currentUser.id);
+          const _filteredRw = (rwRows || []).filter(r => !(r.payload && (r.payload._type === 'restock_request' || r.payload._type === 'low_stock_alert')));
           const map = {};
-          (rwRows || []).forEach(r => {
+          _filteredRw.forEach(r => {
             const ph = normPhone(r.phone || _currentUser.id);
             if (!map[ph]) map[ph] = [];
             map[ph].push(r.payload);
@@ -3779,6 +3781,22 @@
       updateAuthUI();
       switchTab('store');
       await loadStoreFromCloud();
+      // Silent live check for new products / restock notifications every 25 seconds
+      setInterval(async () => {
+        if (!_sb) return;
+        const prevCount = ((state.settings && state.settings.notifications) || []).length;
+        try {
+          const { data: stRow } = await _sb.from('store_state').select('data').eq('id', 'main').maybeSingle();
+          if (stRow && stRow.data && stRow.data.settings) {
+            state.settings = { ...state.settings, ...stRow.data.settings };
+            const newNotifs = Array.isArray(state.settings.notifications) ? state.settings.notifications : [];
+            if (newNotifs.length > prevCount && newNotifs[0]) {
+              showToast(`🔔 ${newNotifs[0].title}: ${newNotifs[0].text}`, 'info');
+            }
+            updateNotifBadge();
+          }
+        } catch (e) {}
+      }, 25000);
     })();
 
   </script>

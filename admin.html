@@ -1192,6 +1192,26 @@
     </div>
   </div>
 
+
+  <!-- MODAL: Confirm Delete Invoice from Archive -->
+  <div id="modal-del-inv" class="fixed inset-0 bg-black/50 z-[75] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-gray-900">حذف الفاتورة من الأرشيف؟</h3>
+      <p id="del-inv-msg" class="text-xs text-gray-600"></p>
+      <label class="flex items-start gap-2 bg-gray-50 rounded-xl p-2.5 text-right text-[11px] cursor-pointer">
+        <input id="del-inv-restock" type="checkbox" checked class="mt-0.5 accent-red-600" />
+        <span>إرجاع كميات الفاتورة للمخزون تلقائياً (وتتحدث المبيعات وصافي الربح فوراً).</span>
+      </label>
+      <div class="flex gap-2 pt-1">
+        <button id="btn-confirm-del-inv" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-extrabold text-xs hover:bg-red-700">أيوه، احذف الفاتورة</button>
+        <button data-close="modal-del-inv" class="flex-1 py-2.5 rounded-xl border border-gray-200 font-bold text-xs text-gray-700">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gift_shop_admin_clean_v2';
     const LOGO_SRC = document.getElementById('header-logo').getAttribute('src');
@@ -2534,10 +2554,24 @@
             `).join('');
           alertBox.querySelectorAll('[data-del-restock]').forEach(btn => btn.addEventListener('click', async () => {
             const rid = btn.dataset.delRestock;
+            const reqObj = (state.settings._restockAlerts || []).find(x => (x._recId || x.id) === rid);
+            if (reqObj && reqObj.productName) {
+              if (!Array.isArray(state.settings.notifications)) state.settings.notifications = [];
+              state.settings.notifications.unshift({
+                id: 'N-' + Date.now(),
+                type: 'restock',
+                productId: reqObj.productId || '',
+                title: 'المنتج توفر من جديد!',
+                text: `المنتج "${reqObj.productName}" بقى متاح تاني في Gift Shop — تقدر تطلبه دلوقتي!`,
+                date: todayStr()
+              });
+              state.settings.notifications = state.settings.notifications.slice(0, 30);
+            }
             state.settings._restockAlerts = (state.settings._restockAlerts || []).filter(x => (x._recId || x.id) !== rid);
             if (_sb && _cloudReady) await _sb.from('admin_records').delete().eq('id', rid);
+            saveState();
             renderInventory(); if (window.lucide) lucide.createIcons();
-            showToast('تم إزالة التنبيه ✓', 'info');
+            showToast('تم إرسال إشعار توفر المنتج للعملاء وإزالة التنبيه ✓', 'success');
           }));
         } else {
           alertBox.classList.add('hidden');
@@ -2875,6 +2909,7 @@
       }
 
       saveState();
+      checkAndAlertLowStock(posItems.map(it => state.products.find(p => p.id === it.productId)).filter(Boolean));
       showToast(`تم إصدار الفاتورة ${invId} وخصم الكميات من المخزون ✓`, 'success');
       showInvoiceModal(inv);
       posItems = [];
@@ -3200,6 +3235,7 @@
               <span class="font-extrabold text-gray-900">${formatMoney(inv.total)}</span>
               ${inv.returnStatus !== 'مرتجع كلي' ? `<button data-ret-inv-open="${inv.id}" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold flex items-center gap-1 hover:bg-red-100"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> مرتجع</button>` : ''}
               <button data-reopen-inv="${inv.id}" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> عرض الصورة</button>
+              <button data-del-inv="${inv.id}" class="px-2.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold flex items-center gap-1 hover:bg-red-700" title="حذف الفاتورة من الأرشيف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف</button>
             </div>
           </div>
           <div class="bg-gray-50 rounded-xl p-2.5 text-xs space-y-1">
@@ -3223,6 +3259,15 @@
       }));
       list.querySelectorAll('[data-ret-inv-open]').forEach(b => b.addEventListener('click', () => {
         openReturnInvoiceModal(b.dataset.retInvOpen);
+      }));
+      list.querySelectorAll('[data-del-inv]').forEach(b => b.addEventListener('click', () => {
+        const iid = b.dataset.delInv;
+        const inv = state.invoices.find(x => x.id === iid);
+        if (!inv) return;
+        window._pendingDelInvId = iid;
+        document.getElementById('del-inv-msg').textContent = `سيتم حذف الفاتورة ${inv.id} (${inv.customerName || 'عميل نقدي'}) بإجمالي ${formatMoney(inv.total)}.`;
+        openModal('modal-del-inv');
+        if (window.lucide) lucide.createIcons();
       }));
     }
 
@@ -4125,7 +4170,7 @@
             else if (r.kind === 'expense') exps.push(r.payload);
             else if (r.kind === 'customer') custs.push(r.payload);
             else if (r.payload && r.payload._type === 'restock_request') { restocks.push({ ...r.payload, _recId: r.id }); }
-            else if (r.kind === 'loyalty_reward') {
+            else if (r.kind === 'loyalty_reward' && !(r.payload && r.payload._type === 'low_stock_alert')) {
               const ph = normPhone(r.phone || '');
               if (ph) { if (!rws[ph]) rws[ph] = []; rws[ph].push(r.payload); }
             }
@@ -4350,6 +4395,61 @@
       });
       renderArchive();
     }));
+
+
+    async function checkAndAlertLowStock(productsList) {
+      if (!_sb || !_cloudReady) return;
+      for (const p of (productsList || [])) {
+        const qty = Number(p.qty) || 0;
+        const minQ = Number(p.minQty) || 0;
+        if (qty <= minQ) {
+          const alertId = `LOW-${p.id}-${qty === 0 ? 'OUT' : 'LOW'}-${todayStr()}`;
+          try {
+            await _sb.from('admin_records').insert({
+              id: alertId,
+              kind: 'loyalty_reward',
+              phone: qty === 0 ? 'OUT_OF_STOCK' : 'LOW_STOCK',
+              payload: {
+                _type: 'low_stock_alert',
+                productId: p.id,
+                productName: p.name,
+                qty,
+                minQty: minQ,
+                isOut: qty === 0
+              }
+            });
+          } catch (e) {}
+        }
+      }
+    }
+
+    document.getElementById('btn-confirm-del-inv')?.addEventListener('click', async () => {
+      const iid = window._pendingDelInvId;
+      if (!iid) return;
+      const inv = state.invoices.find(x => x.id === iid);
+      const restock = document.getElementById('del-inv-restock')?.checked;
+      if (inv && restock) {
+        (inv.items || []).forEach(it => {
+          const p = state.products.find(x => x.id === it.productId);
+          if (p) {
+            const netSold = Math.max(0, (Number(it.qty) || 0) - (Number(it.returnedQty) || 0));
+            p.qty = Number(p.qty) + netSold;
+          }
+        });
+      }
+      if (inv && inv.linkedOrderId) {
+        const ord = state.orders.find(x => x.id === inv.linkedOrderId);
+        if (ord) { ord.invoiceIssued = false; ord.invoiceId = null; }
+      }
+      state.invoices = state.invoices.filter(x => x.id !== iid);
+      if (_sb && _cloudReady) await _sb.from('admin_records').delete().eq('id', iid);
+      saveState();
+      window._pendingDelInvId = null;
+      closeModal('modal-del-inv');
+      renderArchive();
+      if (window.lucide) lucide.createIcons();
+      showToast(`تم حذف الفاتورة ${iid} من الأرشيف ✓`, 'info');
+    });
 
     checkAdminAuth();
 
