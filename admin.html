@@ -623,6 +623,29 @@
         </button>
       </div>
 
+      <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
+            <i data-lucide="calendar" class="w-4 h-4 text-[#19A1DC]"></i> حساب صافي المبيعات والربح في فترة محددة:
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-arch-preset="all" class="px-2.5 py-1 rounded-lg bg-gray-900 text-white text-[11px] font-bold">الكل</button>
+            <button type="button" data-arch-preset="today" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-bold hover:bg-gray-200">اليوم</button>
+            <button type="button" data-arch-preset="7d" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-bold hover:bg-gray-200">آخر 7 أيام</button>
+            <button type="button" data-arch-preset="month" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-bold hover:bg-gray-200">هذا الشهر</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="flex items-center gap-2">
+            <label class="font-bold text-gray-600 shrink-0">من:</label>
+            <input id="arch-date-from" type="date" class="w-full px-2.5 py-1.5 rounded-xl border border-gray-200 font-bold" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="font-bold text-gray-600 shrink-0">إلى:</label>
+            <input id="arch-date-to" type="date" class="w-full px-2.5 py-1.5 rounded-xl border border-gray-200 font-bold" />
+          </div>
+        </div>
+      </div>
       <div id="archive-kpi" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
 
       <div class="bg-white rounded-2xl border border-gray-200 p-3 mb-4">
@@ -1134,6 +1157,10 @@
       </div>
       <h3 class="font-extrabold text-base text-gray-900">حذف الأوردر نهائياً؟</h3>
       <p id="del-order-msg" class="text-xs text-gray-600"></p>
+      <label class="flex items-start gap-2 bg-gray-50 rounded-xl p-2.5 text-right text-[11px] cursor-pointer">
+        <input id="del-order-wipe-inv" type="checkbox" checked class="mt-0.5 accent-red-600" />
+        <span><strong>كأنه لم يكن:</strong> احذف أيضاً الفاتورة المرتبطة به (إن وجدت) وأرجع كمياتها للمخزون تلقائياً.</span>
+      </label>
       <div class="flex gap-2 pt-1">
         <button id="btn-confirm-del-order" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-extrabold text-xs hover:bg-red-700">أيوه، احذف الأوردر</button>
         <button data-close="modal-del-order" class="flex-1 py-2.5 rounded-xl border border-gray-200 font-bold text-xs text-gray-700">إلغاء</button>
@@ -3118,10 +3145,24 @@
     }
 
     // 7. ARCHIVE & TRUE NET PROFIT
+    function inDateRange(dateStr, from, to) {
+      const d = (dateStr || '').slice(0, 10);
+      if (!from && !to) return true;
+      if (!d) return false;
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    }
+
     function renderArchive() {
-      const totalSales = state.invoices.reduce((s, i) => s + Math.max(0, Number(i.total) - (Number(i.refundedTotal) || 0)), 0);
-      const grossProfit = state.invoices.reduce((s, i) => s + Number(i.profit || 0), 0);
-      const totalExp = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+      const dFrom = (document.getElementById('arch-date-from')?.value || '').trim();
+      const dTo = (document.getElementById('arch-date-to')?.value || '').trim();
+      const invsInRange = state.invoices.filter(i => inDateRange(i.date, dFrom, dTo));
+      const expsInRange = state.expenses.filter(e => inDateRange(e.date, dFrom, dTo));
+
+      const totalSales = invsInRange.reduce((s, i) => s + Math.max(0, Number(i.total) - (Number(i.refundedTotal) || 0)), 0);
+      const grossProfit = invsInRange.reduce((s, i) => s + Number(i.profit || 0), 0);
+      const totalExp = expsInRange.reduce((s, e) => s + Number(e.amount), 0);
       const netProfit = grossProfit - totalExp;
 
       document.getElementById('archive-kpi').innerHTML = [
@@ -3133,7 +3174,7 @@
 
       const q = (document.getElementById('archive-search').value || '').trim().toLowerCase();
       const qPh = normPhone(q);
-      const filtered = state.invoices.filter(inv =>
+      const filtered = invsInRange.filter(inv =>
         !q ||
         inv.id.toLowerCase().includes(q) ||
         (inv.customerName || '').toLowerCase().includes(q) ||
@@ -4225,6 +4266,22 @@
     document.getElementById('btn-confirm-del-order')?.addEventListener('click', async () => {
       const oid = window._pendingDelOrderId;
       if (!oid) return;
+      const targetOrd = state.orders.find(x => x.id === oid);
+      const wipeInv = document.getElementById('del-order-wipe-inv')?.checked;
+      if (wipeInv && targetOrd && targetOrd.invoiceId) {
+        const inv = state.invoices.find(x => x.id === targetOrd.invoiceId);
+        if (inv) {
+          (inv.items || []).forEach(it => {
+            const p = state.products.find(x => x.id === it.productId);
+            if (p) {
+              const netSold = Math.max(0, (Number(it.qty) || 0) - (Number(it.returnedQty) || 0));
+              p.qty = Number(p.qty) + netSold;
+            }
+          });
+          state.invoices = state.invoices.filter(x => x.id !== inv.id);
+          if (_sb && _cloudReady) await _sb.from('admin_records').delete().eq('id', inv.id);
+        }
+      }
       state.orders = state.orders.filter(x => x.id !== oid);
       if (_sb && _cloudReady) {
         await _sb.from('public_orders').delete().eq('id', oid);
@@ -4271,6 +4328,28 @@
       if (window.lucide) lucide.createIcons();
       showToast('تم تحديث قائمة التجهيز ✓', 'info');
     });
+
+
+    document.getElementById('arch-date-from')?.addEventListener('change', renderArchive);
+    document.getElementById('arch-date-to')?.addEventListener('change', renderArchive);
+    document.querySelectorAll('[data-arch-preset]').forEach(btn => btn.addEventListener('click', () => {
+      const p = btn.dataset.archPreset;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const fromEl = document.getElementById('arch-date-from');
+      const toEl = document.getElementById('arch-date-to');
+      if (p === 'all') { fromEl.value = ''; toEl.value = ''; }
+      else if (p === 'today') { fromEl.value = fmt(now); toEl.value = fmt(now); }
+      else if (p === '7d') { const d = new Date(now); d.setDate(d.getDate() - 6); fromEl.value = fmt(d); toEl.value = fmt(now); }
+      else if (p === 'month') { const d = new Date(now.getFullYear(), now.getMonth(), 1); fromEl.value = fmt(d); toEl.value = fmt(now); }
+      document.querySelectorAll('[data-arch-preset]').forEach(b => {
+        b.className = b === btn
+          ? 'px-2.5 py-1 rounded-lg bg-gray-900 text-white text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-bold hover:bg-gray-200';
+      });
+      renderArchive();
+    }));
 
     checkAdminAuth();
 
