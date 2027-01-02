@@ -3507,11 +3507,26 @@
               <div class="font-extrabold text-gray-900">🎁 ${c.prize} <span class="text-[#19A1DC] mr-1">${c.code}</span></div>
               <div class="text-[10px] text-gray-500">هاتف العميل: ${c.phone} • ${c.date}</div>
             </div>
-            <button type="button" data-toggle-code="${c.phone}|${c.rIdx}" class="px-2.5 py-1 rounded-lg font-bold ${c.used ? 'bg-gray-200 text-gray-700' : 'bg-emerald-600 text-white'}">
-              ${c.used ? '✓ تم الاستخدام' : 'علّم تم الاستخدام'}
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-toggle-code="${c.phone}|${c.rIdx}" class="px-2.5 py-1 rounded-lg font-bold ${c.used ? 'bg-gray-200 text-gray-700' : 'bg-emerald-600 text-white'}">
+                ${c.used ? '✓ تم الاستخدام' : 'علّم تم الاستخدام'}
+              </button>
+              <button type="button" data-del-code="${c.phone}|${c.rIdx}|${c.code}" class="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100" title="حذف الكود"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
           </div>
         `).join('');
+        codesBox.querySelectorAll('[data-del-code]').forEach(btn => btn.addEventListener('click', async () => {
+          const [ph, idxStr, code] = btn.dataset.delCode.split('|');
+          if (state.loyaltyRewards[ph]) {
+            state.loyaltyRewards[ph].splice(Number(idxStr), 1);
+            if (state.loyaltyRewards[ph].length === 0) delete state.loyaltyRewards[ph];
+          }
+          if (_sb && _cloudReady && code) {
+            await _sb.from('admin_records').delete().eq('id', 'RW-' + code);
+          }
+          saveState(); renderPromos(); updateTrackQuickCounts(); if (window.lucide) lucide.createIcons();
+          showToast('تم حذف كود الهدية نهائياً ✓', 'info');
+        }));
         codesBox.querySelectorAll('[data-toggle-code]').forEach(btn => btn.addEventListener('click', () => {
           const [ph, idxStr] = btn.dataset.toggleCode.split('|');
           const rw = (state.loyaltyRewards[ph] || [])[Number(idxStr)];
@@ -4527,7 +4542,7 @@
           state.expenses = exps;
           state.customers = custs;
           state.settings._restockAlerts = restocks;
-          if (Object.keys(rws).length > 0) state.loyaltyRewards = rws;
+          state.loyaltyRewards = rws;
         }
         _cloudReady = true;
         renderAll();
