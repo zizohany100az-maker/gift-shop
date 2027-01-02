@@ -1441,6 +1441,50 @@
       return Number(p.qty) || 0;
     }
 
+    function adjustProductStock(p, item, delta) {
+      if (!p || !item || !delta) return '';
+      const d = Number(delta) || 0;
+      const rawColor = (item.color || '').trim();
+      const rawName = (item.name || '').trim();
+      const rawSize = (item.sizeName || '').trim();
+      let matchedLabel = '';
+
+      // 1. Try matching color variant (by item.color or "(color)" inside item.name)
+      if (Array.isArray(p.variants) && p.variants.length > 0) {
+        let v = p.variants.find(x => rawColor && (x.name === rawColor || rawColor.startsWith(x.name + ' -')));
+        if (!v) {
+          v = p.variants.find(x => rawName.includes(`(${x.name})`) || rawName.includes(x.name));
+        }
+        if (v) {
+          v.qty = Math.max(0, (Number(v.qty) || 0) + d);
+          matchedLabel = v.name;
+        }
+      }
+
+      // 2. Try matching size variant
+      if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        let sz = p.sizes.find(x => rawSize && x.name === rawSize);
+        if (!sz) {
+          sz = p.sizes.find(x => rawColor && (x.name === rawColor || rawColor.endsWith('- ' + x.name)));
+        }
+        if (!sz) {
+          sz = p.sizes.find(x => rawName.includes(`[${x.name}]`) || rawName.includes(`(${x.name})`));
+        }
+        if (sz) {
+          sz.qty = Math.max(0, (Number(sz.qty) || 0) + d);
+          matchedLabel = matchedLabel ? `${matchedLabel} - ${sz.name}` : sz.name;
+        }
+      }
+
+      // 3. Always sync total qty from variants/sizes; if product has NO variants/sizes, adjust p.qty directly
+      if ((Array.isArray(p.variants) && p.variants.length > 0) || (Array.isArray(p.sizes) && p.sizes.length > 0)) {
+        syncProductTotalQty(p);
+      } else {
+        p.qty = Math.max(0, (Number(p.qty) || 0) + d);
+      }
+      return matchedLabel;
+    }
+
     function getMinWholesaleQty(p) {
       if (p.minWholesaleQty && Number(p.minWholesaleQty) > 0) return Number(p.minWholesaleQty);
       const name = (p.name || '');
@@ -2497,7 +2541,14 @@
         const ord = state.orders.find(x => x.id === oid);
         if (!ord) return;
         window._pendingDelOrderId = oid;
-        document.getElementById('del-order-msg').textContent = `سيتم حذف الأوردر ${ord.id} (${ord.customerName}) نهائياً من قاعدة البيانات.`;
+        const hasInv = Boolean(ord.invoiceIssued && ord.invoiceId && state.invoices.some(x => x.id === ord.invoiceId));
+        const chkWrap = document.getElementById('del-order-wipe-inv')?.closest('label');
+        const chkEl = document.getElementById('del-order-wipe-inv');
+        if (chkEl) { chkEl.checked = hasInv; chkEl.disabled = !hasInv; }
+        if (chkWrap) chkWrap.classList.toggle('hidden', !hasInv);
+        document.getElementById('del-order-msg').textContent = hasInv
+          ? `سيتم حذف الأوردر ${ord.id} (${ord.customerName}) نهائياً. الأوردر ده له فاتورة صادرة (${ord.invoiceId}).`
+          : `سيتم حذف الأوردر ${ord.id} (${ord.customerName}) نهائياً (بدون أي تغيير في الجرد لأنه لم تصدر له فاتورة).`;
         openModal('modal-del-order');
         if (window.lucide) lucide.createIcons();
       }));
@@ -2886,7 +2937,7 @@
 
       posItems.forEach(it => {
         const p = state.products.find(x => x.id === it.productId);
-        if (p) p.qty = Math.max(0, p.qty - it.qty);
+        if (p) adjustProductStock(p, it, -Number(it.qty));
       });
 
       const invId = 'INV-' + state.nextInvoiceNum++;
@@ -3616,7 +3667,7 @@
           returnedLines.push({ productId: it.productId, name: it.name, qty: rq, unitPrice: it.unitPrice });
           if (restock) {
             const p = state.products.find(x => x.id === it.productId);
-            if (p) p.qty += rq;
+            if (p) adjustProductStock(p, it, +rq);
           }
         }
       });
@@ -4315,14 +4366,14 @@
       if (!oid) return;
       const targetOrd = state.orders.find(x => x.id === oid);
       const wipeInv = document.getElementById('del-order-wipe-inv')?.checked;
-      if (wipeInv && targetOrd && targetOrd.invoiceId) {
+      if (wipeInv && targetOrd && targetOrd.invoiceIssued && targetOrd.invoiceId) {
         const inv = state.invoices.find(x => x.id === targetOrd.invoiceId);
         if (inv) {
           (inv.items || []).forEach(it => {
             const p = state.products.find(x => x.id === it.productId);
             if (p) {
               const netSold = Math.max(0, (Number(it.qty) || 0) - (Number(it.returnedQty) || 0));
-              p.qty = Number(p.qty) + netSold;
+              adjustProductStock(p, it, +netSold);
             }
           });
           state.invoices = state.invoices.filter(x => x.id !== inv.id);
@@ -4402,22 +4453,28 @@
     async function checkAndAlertLowStock(productsList) {
       if (!_sb) return;
       for (const p of (productsList || [])) {
+        syncProductTotalQty(p);
         const qty = Number(p.qty) || 0;
         const minQ = Number(p.minQty) || 0;
-        if (qty <= minQ) {
+        // Check individual color variants that hit 0!
+        const emptyColors = (Array.isArray(p.variants) ? p.variants : []).filter(v => (Number(v.qty) || 0) <= 0);
+        if (qty <= minQ || emptyColors.length > 0) {
+          const labelName = emptyColors.length > 0
+            ? `${p.name} (ألوان خلصت: ${emptyColors.map(v => v.name).join('، ')})`
+            : p.name;
           const alertId = `LOW-${p.id}-${Date.now()}-${Math.floor(10 + Math.random()*89)}`;
           try {
             await _sb.from('admin_records').insert({
               id: alertId,
               kind: 'loyalty_reward',
-              phone: qty === 0 ? 'OUT_OF_STOCK' : 'LOW_STOCK',
+              phone: qty === 0 || emptyColors.length > 0 ? 'OUT_OF_STOCK' : 'LOW_STOCK',
               payload: {
                 _type: 'low_stock_alert',
                 productId: p.id,
-                productName: p.name,
+                productName: labelName,
                 qty,
                 minQty: minQ,
-                isOut: qty === 0
+                isOut: qty === 0 || emptyColors.length > 0
               }
             });
           } catch (e) {}
@@ -4435,7 +4492,7 @@
           const p = state.products.find(x => x.id === it.productId);
           if (p) {
             const netSold = Math.max(0, (Number(it.qty) || 0) - (Number(it.returnedQty) || 0));
-            p.qty = Number(p.qty) + netSold;
+            adjustProductStock(p, it, +netSold);
           }
         });
       }
