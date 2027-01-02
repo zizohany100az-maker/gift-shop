@@ -1653,7 +1653,7 @@
     function recordStageTime(ord, stage) {
       if (!ord) return;
       if (!ord.stageTimestamps || typeof ord.stageTimestamps !== 'object') ord.stageTimestamps = {};
-      if (!ord.stageTimestamps[stage]) ord.stageTimestamps[stage] = nowStamp();
+      ord.stageTimestamps[stage] = nowStamp();
     }
 
     function todayStr() {
@@ -2308,7 +2308,7 @@
                         ${(done && !active) || (active && o.status === 'تم الاستلام') ? '✓' : idx + 1}
                       </div>
                       <span class="text-[10px] leading-tight ${done ? 'font-extrabold text-gray-900' : 'text-gray-400'}">${st}</span>
-                      ${done && o.stageTimestamps && o.stageTimestamps[st] ? `<span class="text-[8px] sm:text-[9px] text-gray-500 font-semibold leading-none mt-0.5">${shortStamp(o.stageTimestamps[st])}</span>` : ''}
+                      ${o.stageTimestamps && o.stageTimestamps[st] ? `<span class="text-[8px] sm:text-[9px] text-emerald-700 font-bold leading-none mt-0.5">${shortStamp(o.stageTimestamps[st])}</span>` : ''}
                     </div>
                   `;
                 }).join('')}
@@ -2569,8 +2569,8 @@
       listBox.querySelectorAll('[data-prep-to-pack]').forEach(btn => btn.addEventListener('click', () => {
         const ord = state.orders.find(x => x.id === btn.dataset.prepToPack);
         if (!ord) return;
+        recordStageTime(ord, 'التجهيز');
         ord.status = 'التغليف';
-        recordStageTime(ord, 'التغليف');
         saveState();
         updateOrderBadges();
         renderPrepQueue();
@@ -2641,8 +2641,8 @@
           showToast('⚠️ لازم تصدر الفاتورة الأول قبل ما تنقل الأوردر لمرحلة «الشحن»!', 'warn');
           return;
         }
+        recordStageTime(ord, 'التغليف');
         ord.status = 'الشحن';
-        recordStageTime(ord, 'الشحن');
         saveState(); updateOrderBadges(); renderPacking();
         if (window.lucide) lucide.createIcons();
         showToast(`تم نقل ${ord.id} إلى مرحلة «الشحن» وتحديث صفحة العميل ✓`, 'success');
@@ -2708,6 +2708,7 @@
       box.querySelectorAll('[data-ship-delivered]').forEach(btn => btn.addEventListener('click', () => {
         const ord = state.orders.find(x => x.id === btn.dataset.shipDelivered);
         if (!ord) return;
+        recordStageTime(ord, 'الشحن');
         ord.status = 'تم الاستلام';
         recordStageTime(ord, 'تم الاستلام');
         saveState(); updateOrderBadges(); renderShipping();
@@ -2842,8 +2843,8 @@
         if (!ord) return;
         ord.transferConfirmed = !ord.transferConfirmed;
         if (ord.transferConfirmed && ord.status === 'مراجعة الفاتورة') {
+          recordStageTime(ord, 'مراجعة الفاتورة');
           ord.status = 'التجهيز';
-          recordStageTime(ord, 'التجهيز');
         }
         saveState(); updateOrderBadges(); renderOrders();
         showToast(
@@ -4499,7 +4500,7 @@
             notes: r.notes || '',
             items: Array.isArray(r.items) ? r.items : [],
             total: Number(r.total) || 0,
-            eventWheelSpun: Boolean(r.event_wheel_spun), stageTimestamps: (r.stage_timestamps && typeof r.stage_timestamps === 'object') ? r.stage_timestamps : { 'مراجعة الفاتورة': (r.created_at || '').slice(0, 16).replace('T', ' ') }
+            eventWheelSpun: Boolean(r.event_wheel_spun), stageTimestamps: (r.stage_timestamps && typeof r.stage_timestamps === 'object') ? r.stage_timestamps : {}
           }));
         }
         const { data: recRows } = await _sb.from('admin_records').select('*').order('created_at', { ascending: false });

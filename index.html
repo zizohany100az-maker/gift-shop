@@ -2005,7 +2005,7 @@
                         ${(done && !active) || (active && o.status === 'تم الاستلام') ? '✓' : idx + 1}
                       </div>
                       <span class="text-[10px] leading-tight ${done ? 'font-extrabold text-gray-900' : 'text-gray-400'}">${st}</span>
-                      ${done && o.stageTimestamps && o.stageTimestamps[st] ? `<span class="text-[8px] sm:text-[9px] text-gray-500 font-semibold leading-none mt-0.5">${shortStamp(o.stageTimestamps[st])}</span>` : ''}
+                      ${o.stageTimestamps && o.stageTimestamps[st] ? `<span class="text-[8px] sm:text-[9px] text-emerald-700 font-bold leading-none mt-0.5">${shortStamp(o.stageTimestamps[st])}</span>` : ''}
                     </div>
                   `;
                 }).join('')}
@@ -2989,7 +2989,7 @@
 
       state.orders.unshift({
         id, createdAt, customerName: name, phone, gov, address, shippingFee, tier: autoTier, payment,
-        transferConfirmed: false, status: 'مراجعة الفاتورة', stageTimestamps: { 'مراجعة الفاتورة': createdAt }, invoiceIssued: false, invoiceId: null, notes, items, total
+        transferConfirmed: false, status: 'مراجعة الفاتورة', stageTimestamps: {}, invoiceIssued: false, invoiceId: null, notes, items, total
       });
       saveState(); cart = [];
       ['co-name','co-phone','co-address','co-notes'].forEach(k => document.getElementById(k).value = '');
@@ -3649,7 +3649,7 @@
             transferConfirmed: Boolean(r.transfer_confirmed), status: r.status || 'مراجعة الفاتورة',
             invoiceIssued: Boolean(r.invoice_issued), invoiceId: r.invoice_id || null,
             notes: r.notes || '', items: Array.isArray(r.items) ? r.items : [],
-            total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun), stageTimestamps: (r.stage_timestamps && typeof r.stage_timestamps === 'object') ? r.stage_timestamps : { 'مراجعة الفاتورة': (r.created_at || '').slice(0, 16).replace('T', ' ') }, _savedToCloud: true
+            total: Number(r.total) || 0, eventWheelSpun: Boolean(r.event_wheel_spun), stageTimestamps: (r.stage_timestamps && typeof r.stage_timestamps === 'object') ? r.stage_timestamps : {}, _savedToCloud: true
           }));
           const { data: rwRows } = await _sb.from('admin_records').select('*').eq('kind', 'loyalty_reward').eq('user_id', _currentUser.id);
           const _filteredRw = (rwRows || []).filter(r => !(r.payload && (r.payload._type === 'restock_request' || r.payload._type === 'low_stock_alert')));
