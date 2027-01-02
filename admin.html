@@ -1059,8 +1059,11 @@
         <a id="btn-download-invoice" download="gift-shop-invoice.png" class="flex-1 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-sm flex items-center justify-center gap-1.5 hover:opacity-90">
           <i data-lucide="download" class="w-4 h-4"></i> حفظ الصورة على الموبايل
         </a>
-        <button id="btn-wa-invoice" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-700 transition">
-          <i data-lucide="send" class="w-4 h-4"></i> إرسال الصورة على واتساب
+        <button id="btn-share-invoice" type="button" class="flex-1 py-2.5 rounded-xl bg-[#19A1DC] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:brightness-95 transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i> مشاركة الصورة
+        </button>
+        <button id="btn-wa-direct" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-700 transition">
+          <i data-lucide="message-circle" class="w-4 h-4"></i> فتح شات العميل مباشرة
         </button>
       </div>
     </div>
@@ -2623,7 +2626,7 @@
 
       document.querySelectorAll('[data-qty-dec]').forEach(b => b.addEventListener('click', () => {
         const p = state.products.find(x => x.id === b.dataset.qtyDec);
-        if (p && p.qty > 0) { p.qty--; saveState(); renderInventory(); if (window.lucide) lucide.createIcons(); }
+        if (p && p.qty > 0) { p.qty--; saveState(); checkAndAlertLowStock([p]); renderInventory(); if (window.lucide) lucide.createIcons(); }
       }));
       document.querySelectorAll('[data-qty-inc]').forEach(b => b.addEventListener('click', () => {
         const p = state.products.find(x => x.id === b.dataset.qtyInc);
@@ -3781,6 +3784,7 @@
       if (id) { const idx = state.products.findIndex(p => p.id === id); if (idx >= 0) state.products[idx] = obj; }
       else state.products.unshift(obj);
       saveState(); closeModal('modal-product'); renderInventory(); if (window.lucide) lucide.createIcons();
+      checkAndAlertLowStock([obj]);
       showToast('تم حفظ المنتج بنجاح ✓', 'success');
     });
 
@@ -4396,12 +4400,12 @@
 
 
     async function checkAndAlertLowStock(productsList) {
-      if (!_sb || !_cloudReady) return;
+      if (!_sb) return;
       for (const p of (productsList || [])) {
         const qty = Number(p.qty) || 0;
         const minQ = Number(p.minQty) || 0;
         if (qty <= minQ) {
-          const alertId = `LOW-${p.id}-${qty === 0 ? 'OUT' : 'LOW'}-${todayStr()}`;
+          const alertId = `LOW-${p.id}-${Date.now()}-${Math.floor(10 + Math.random()*89)}`;
           try {
             await _sb.from('admin_records').insert({
               id: alertId,
@@ -4450,26 +4454,34 @@
     });
 
 
-    document.getElementById('btn-wa-invoice')?.addEventListener('click', async () => {
+    document.getElementById('btn-share-invoice')?.addEventListener('click', async () => {
       if (!_lastInvShare) return;
-      const { dataUrl, fileName, phone, msgText } = _lastInvShare;
+      const { dataUrl, fileName, msgText } = _lastInvShare;
       try {
         const res = await fetch(dataUrl);
         const blob = await res.blob();
         const file = new File([blob], fileName, { type: 'image/png' });
-        // Mobile (Android/iPhone): native 1-tap share directly into WhatsApp WITH the image attached!
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], text: msgText });
-          return;
-        }
-        // Desktop: auto-copy PNG image to clipboard + open customer's WhatsApp chat (just Ctrl+V & Send!)
-        if (navigator.clipboard && window.ClipboardItem) {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          showToast('تم نسخ صورة الفاتورة ✓ — الصقها في واتساب بـ Ctrl + V وابعتها!', 'success');
+        } else {
+          const a = document.createElement('a');
+          a.href = dataUrl; a.download = fileName; a.click();
+          showToast('تم تحميل صورة الفاتورة — أرفقها في واتساب ✓', 'info');
         }
       } catch (e) {}
-      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msgText)}`;
-      window.open(waUrl, '_blank', 'noopener');
+    });
+    document.getElementById('btn-wa-direct')?.addEventListener('click', async () => {
+      if (!_lastInvShare) return;
+      const { dataUrl, phone, msgText } = _lastInvShare;
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('تم نسخ صورة الفاتورة ✓ — الصقها في شات العميل (Ctrl + V)!', 'success');
+        }
+      } catch (e) {}
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msgText)}`, '_blank', 'noopener');
     });
 
     checkAdminAuth();
