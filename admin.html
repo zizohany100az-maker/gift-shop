@@ -153,9 +153,6 @@
           <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1.5">
             <span class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold border border-red-100">فودافون كاش</span>
             <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold border border-purple-100">إنستاباي</span>
-            <button data-goto-track="1" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200 flex items-center gap-1 hover:bg-amber-100 transition">
-              <i data-lucide="gift" class="w-3.5 h-3.5"></i> كارت الولاء وعجلة الحظ
-            </button>
           </div>
         </div>
         <img src="logo.png" alt="Gift Shop Logo" class="h-28 sm:h-36 w-auto object-contain shrink-0" />
@@ -1062,9 +1059,9 @@
         <a id="btn-download-invoice" download="gift-shop-invoice.png" class="flex-1 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-sm flex items-center justify-center gap-1.5 hover:opacity-90">
           <i data-lucide="download" class="w-4 h-4"></i> حفظ الصورة على الموبايل
         </a>
-        <a id="btn-wa-invoice" href="#" target="_blank" rel="noopener" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-700">
-          <i data-lucide="message-circle" class="w-4 h-4"></i> فتح واتساب العميل
-        </a>
+        <button id="btn-wa-invoice" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-700 transition">
+          <i data-lucide="send" class="w-4 h-4"></i> إرسال الصورة على واتساب
+        </button>
       </div>
     </div>
   </div>
@@ -3028,14 +3025,15 @@
       });
     }
 
+    let _lastInvShare = null;
     async function showInvoiceModal(inv) {
       const dataUrl = await generateInvoiceImage(inv);
       document.getElementById('invoice-preview-img').src = dataUrl;
       const dl = document.getElementById('btn-download-invoice');
       dl.href = dataUrl; dl.download = `GiftShop-${inv.id}.png`;
       const phone = normPhone(inv.customerPhone || state.settings.whatsapp).replace(/^0/, '20');
-      const txt = encodeURIComponent(`مرحباً ${inv.customerName || ''}، مرفق لحضرتك فاتورة طلبك من Gift Shop رقم ${inv.id} بإجمالي ${inv.total} ج.م (المدفوع: ${inv.deposit || 0} ج.م — المتبقي: ${inv.remaining !== undefined ? inv.remaining : inv.total} ج.م).`);
-      document.getElementById('btn-wa-invoice').href = `https://wa.me/${phone}?text=${txt}`;
+      const msgText = `مرحباً ${inv.customerName || ''}، مرفق لحضرتك فاتورة طلبك من Gift Shop رقم ${inv.id} بإجمالي ${inv.total} ج.م (المدفوع: ${inv.deposit || 0} ج.م — المتبقي: ${inv.remaining !== undefined ? inv.remaining : inv.total} ج.م).`;
+      _lastInvShare = { dataUrl, fileName: `GiftShop-${inv.id}.png`, phone, msgText };
       openModal('modal-invoice-preview');
     }
 
@@ -4449,6 +4447,29 @@
       renderArchive();
       if (window.lucide) lucide.createIcons();
       showToast(`تم حذف الفاتورة ${iid} من الأرشيف ✓`, 'info');
+    });
+
+
+    document.getElementById('btn-wa-invoice')?.addEventListener('click', async () => {
+      if (!_lastInvShare) return;
+      const { dataUrl, fileName, phone, msgText } = _lastInvShare;
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], fileName, { type: 'image/png' });
+        // Mobile (Android/iPhone): native 1-tap share directly into WhatsApp WITH the image attached!
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: msgText });
+          return;
+        }
+        // Desktop: auto-copy PNG image to clipboard + open customer's WhatsApp chat (just Ctrl+V & Send!)
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('تم نسخ صورة الفاتورة ✓ — الصقها في واتساب بـ Ctrl + V وابعتها!', 'success');
+        }
+      } catch (e) {}
+      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msgText)}`;
+      window.open(waUrl, '_blank', 'noopener');
     });
 
     checkAdminAuth();
