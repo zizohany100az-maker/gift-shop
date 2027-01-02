@@ -198,11 +198,15 @@
               <i data-lucide="search" class="w-4 h-4"></i> عرض طلباتي
             </button>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
-            <span>جرّب سريعاً:</span>
-            <button type="button" data-quick-track="01055555555" class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold hover:bg-amber-100">عميل عنده 5 طلبات مكتملة (افتح عجلة الحظ!)</button>
-            <button type="button" data-quick-track="01012345678" class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold hover:bg-blue-100">عميل عنده طلب جاري</button>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="btn-track-wheel-list" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 font-extrabold hover:bg-amber-100 flex items-center gap-1.5">
+              <i data-lucide="gift" class="w-4 h-4 text-[#E90A75]"></i> عملاء عندهم عجلة حظ (<span id="cnt-wheel-custs">0</span>)
+            </button>
+            <button type="button" id="btn-track-active-list" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-300 font-extrabold hover:bg-blue-100 flex items-center gap-1.5">
+              <i data-lucide="loader" class="w-4 h-4 text-[#19A1DC]"></i> عميل جاري (التجهيز ← الشحن) (<span id="cnt-active-orders">0</span>)
+            </button>
           </div>
+          <div id="track-dynamic-list" class="hidden space-y-2 pt-2 border-t border-gray-100"></div>
         </div>
 
         <!-- Loyalty Card Container -->
@@ -2183,6 +2187,7 @@
 
     // 2. CUSTOMER ORDER TRACKING & LOYALTY CARD
     function renderTrackPage() {
+      updateTrackQuickCounts();
       const q = (document.getElementById('track-input').value || '').trim();
       const loyBox = document.getElementById('track-loyalty-container');
       const ordBox = document.getElementById('track-orders-container');
@@ -2421,10 +2426,12 @@
           const code = (activeWheelMode === 'event' ? 'EVT-' : 'GIFT-') + Math.floor(1000 + Math.random() * 9000);
 
           if (!state.loyaltyRewards[activeWheelPhone]) state.loyaltyRewards[activeWheelPhone] = [];
+          const _custOrd = state.orders.find(x => normPhone(x.phone) === activeWheelPhone);
+          const _custName = (_custOrd && _custOrd.customerName) || 'عميل Gift Shop';
           state.loyaltyRewards[activeWheelPhone].push({
             cycle: state.loyaltyRewards[activeWheelPhone].length + 1,
             source: activeWheelMode === 'event' ? (state.settings.eventWheelTitle || 'مناسبات') : 'ولاء (5 طلبات)',
-            prize: prize.label, code, date: todayStr(), used: false
+            prize: prize.label, code, date: nowStamp(), customerName: _custName, phone: activeWheelPhone, used: false, _type: 'wheel_win'
           });
           if (activeWheelMode === 'event' && activeWheelOrderId) {
             const ord = state.orders.find(x => x.id === activeWheelOrderId);
@@ -4830,6 +4837,103 @@
       } catch (e) {}
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msgText)}`, '_blank', 'noopener');
     });
+
+
+    function updateTrackQuickCounts() {
+      const activeOrders = state.orders.filter(o => ['التجهيز', 'التغليف', 'الشحن'].includes(o.status));
+      const cAct = document.getElementById('cnt-active-orders');
+      if (cAct) cAct.textContent = activeOrders.length;
+
+      const wheelMap = buildWheelCustomersList();
+      const cWh = document.getElementById('cnt-wheel-custs');
+      if (cWh) cWh.textContent = wheelMap.length;
+    }
+
+    function buildWheelCustomersList() {
+      const map = {};
+      state.orders.forEach(o => {
+        const ph = normPhone(o.phone);
+        if (!ph) return;
+        if (!map[ph]) map[ph] = { phone: ph, name: o.customerName || 'عميل', completed: 0, rewards: [] };
+        if (o.customerName) map[ph].name = o.customerName;
+        if (isOrderLoyaltyEligible(o)) map[ph].completed += 1;
+      });
+      Object.keys(state.loyaltyRewards || {}).forEach(ph => {
+        const np = normPhone(ph);
+        if (!np) return;
+        const rws = (state.loyaltyRewards[ph] || []).filter(r => !(r && (r._type === 'restock_request' || r._type === 'low_stock_alert')));
+        if (rws.length === 0) return;
+        if (!map[np]) map[np] = { phone: np, name: rws[0].customerName || 'عميل', completed: 0, rewards: [] };
+        map[np].rewards = rws;
+      });
+      return Object.values(map).filter(c => c.completed >= 5 || c.rewards.length > 0).map(c => {
+        const availableSpins = Math.max(0, Math.floor(c.completed / 5) - c.rewards.length);
+        return { ...c, availableSpins };
+      });
+    }
+
+    function showTrackWheelList() {
+      const box = document.getElementById('track-dynamic-list');
+      if (!box) return;
+      const list = buildWheelCustomersList();
+      box.classList.remove('hidden');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-xs text-gray-400 text-center py-3">مفيش عملاء وصلوا لـ 5 طلبات مكتملة أو لفّوا عجلة الحظ لسه.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="text-xs font-extrabold text-amber-900 mb-1">عملاء عجلة الحظ (مفتوحة أو لسه):</div>` + list.map(c => {
+        const latestRw = c.rewards[c.rewards.length - 1];
+        return `
+          <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-extrabold text-gray-900">${c.name} <span class="text-[#19A1DC] mr-1">${c.phone}</span></div>
+              <div class="text-[11px] mt-0.5 flex flex-wrap gap-1.5">
+                ${c.availableSpins > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#E90A75] text-white font-bold">🎁 لسه مفتحهاش (${c.availableSpins} فرصة)</span>` : ''}
+                ${latestRw ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✓ كسب: ${latestRw.prize} (${latestRw.code})</span>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" data-open-cust-track="${c.phone}" class="px-2.5 py-1.5 rounded-lg bg-gray-900 text-white font-bold">عرض أوردراته</button>
+              <a href="https://wa.me/${c.phone.replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">واتساب</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.querySelectorAll('[data-open-cust-track]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('track-input').value = b.dataset.openCustTrack;
+        renderTrackPage();
+      }));
+    }
+
+    function showTrackActiveOrdersList() {
+      const box = document.getElementById('track-dynamic-list');
+      if (!box) return;
+      const list = state.orders.filter(o => ['التجهيز', 'التغليف', 'الشحن'].includes(o.status));
+      box.classList.remove('hidden');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-xs text-gray-400 text-center py-3">مفيش أوردرات جارية حالياً في مراحل التجهيز أو التغليف أو الشحن.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="text-xs font-extrabold text-blue-900 mb-1">الأوردرات الجارية (من التجهيز لحد الشحن):</div>` + list.map(o => `
+        <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-extrabold text-gray-900"><span class="text-[#19A1DC]">${o.id}</span> • ${o.customerName} <span class="text-gray-500">${o.phone || ''}</span></div>
+            <div class="text-[11px] text-gray-600 mt-0.5">المرحلة: <strong class="text-[#E90A75]">${o.status}</strong> • الإجمالي: <strong>${formatMoney(o.total)}</strong></div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-open-cust-track="${o.phone || o.id}" class="px-2.5 py-1.5 rounded-lg bg-gray-900 text-white font-bold">عرض أوردراته</button>
+            ${o.phone ? `<a href="https://wa.me/${normPhone(o.phone).replace(/^0/,'20')}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">واتساب</a>` : ''}
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-open-cust-track]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('track-input').value = b.dataset.openCustTrack;
+        renderTrackPage();
+      }));
+    }
+
+    document.getElementById('btn-track-wheel-list')?.addEventListener('click', showTrackWheelList);
+    document.getElementById('btn-track-active-list')?.addEventListener('click', showTrackActiveOrdersList);
 
     checkAdminAuth();
 

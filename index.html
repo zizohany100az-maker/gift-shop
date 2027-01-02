@@ -2118,10 +2118,12 @@
           const code = (activeWheelMode === 'event' ? 'EVT-' : 'GIFT-') + Math.floor(1000 + Math.random() * 9000);
 
           if (!state.loyaltyRewards[activeWheelPhone]) state.loyaltyRewards[activeWheelPhone] = [];
+          const _custOrd = state.orders.find(x => normPhone(x.phone) === activeWheelPhone);
+          const _custName = (_custOrd && _custOrd.customerName) || (_currentUser && _currentUser.user_metadata && _currentUser.user_metadata.full_name) || 'عميل Gift Shop';
           state.loyaltyRewards[activeWheelPhone].push({
             cycle: state.loyaltyRewards[activeWheelPhone].length + 1,
             source: activeWheelMode === 'event' ? (state.settings.eventWheelTitle || 'مناسبات') : 'ولاء (5 طلبات)',
-            prize: prize.label, code, date: todayStr(), used: false
+            prize: prize.label, code, date: nowStamp(), customerName: _custName, phone: activeWheelPhone, used: false, _type: 'wheel_win'
           });
           if (activeWheelMode === 'event' && activeWheelOrderId) {
             const ord = state.orders.find(x => x.id === activeWheelOrderId);
